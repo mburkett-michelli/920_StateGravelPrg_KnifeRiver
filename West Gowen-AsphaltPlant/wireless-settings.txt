@@ -1,0 +1,29 @@
+Wireless Nano
+Office Antenna:
+IP Address: 10.10.0.1
+Subnet:   255.255.255.0
+
+Scale Antenna:
+IP Address: 10.10.0.2
+Subnet:   255.255.255.0
+
+Login Access:
+
+Name:  ubnt
+Pass:  ubnt
+
+
+UDS 1100  -  Lantronix
+Scale
+IP Address: 10.10.0.3
+Subnet:   255.255.255.0
+
+Office:
+IP Address: 10.10.0.4
+Subnet:   255.255.255.0
+
+Name:  admin
+Pass:       - this is blank
+
+
+Note:  Only setup one lantronix to Auto Start the serial connection.

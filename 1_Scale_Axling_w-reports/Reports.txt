@@ -1,0 +1,462 @@
+Ticket #8
+
+
+
+Source 
+SRC
+
+05:24PM 09/10/2012
+
+Customer Cust 1
+
+Project Load# 6
+
+Project Name       
+Prj1
+
+Project Number
+P1
+
+Key 
+K1
+
+Bid Item Name
+Agg 2
+
+Bid Item Number
+12
+
+  Daily Totals 
+  Product Total Net:       3.48
+  Number Of Loads:            1
+
+
+      Truck Id 1106
+          Gross:  8.22 Tons
+           Tare:  4.74 Tons
+            Net:  3.48 Tons
+
+
+
+
+
+
+
+*************************************
+
+Printing Report for
+Project: Prj1
+
+*************************************
+
+
+*************************************
+
+Project Prj1
+Number P1
+Units of Measure Tons
+
+
+
+Transactions for 09/08/2012
+*************************************
+        G: 3.04  T: 2.32  N: 0.72
+   1    08:23PM  Truck#: T1102
+        G: 2.74  T: 2.32  N: 0.42
+   2    08:30PM  Truck#: T1103
+
+Project Total For: 09/08/2012
+_______________________________________
+        Total Net:           1.14
+  Number Of Loads:              2
+
+
+
+
+Transactions for 09/09/2012
+*************************************
+        G: 4.24  T: 2.74  N: 1.50
+   3    09:41PM  Truck#: T1102
+        G: 9.80  T: 2.32  N: 7.48
+   4    10:16PM  Truck#: T1103
+        G: 5.18  T: 2.32  N: 2.86
+   5    10:40PM  Truck#: T1103
+
+Project Total For: 09/09/2012
+_______________________________________
+        Total Net:          11.84
+  Number Of Loads:              3
+
+
+
+
+Transactions for 09/10/2012
+*************************************
+        G: 8.22  T: 4.74  N: 3.48
+   6    05:24PM  Truck#: 1106
+
+Project Total For: 09/10/2012
+_______________________________________
+        Total Net:           3.48
+  Number Of Loads:              1
+
+
+
+_______________________________________
+_______________________________________
+
+Project Total Net:           16.46
+Total Number Of Loads:           6
+
+
+
+
+_______________________________________
+_______________________________________
+
+End of report
+
+
+
+
+
+*************************************
+
+Printing Report for
+Product: Agg 1
+
+*************************************
+
+*************************************
+
+Project Prj1
+Number P1
+Units of Measure Tons
+
+Product Agg 1
+Number 11
+
+
+
+Transactions for 09/08/2012
+*************************************
+        G: 3.04  T: 2.32  N: 0.72
+   1    08:23PM  Truck#: T1102
+        G: 2.74  T: 2.32  N: 0.42
+   2    08:30PM  Truck#: T1103
+
+Product Total For: 09/08/2012
+_______________________________________
+        Total Net:           1.14
+  Number Of Loads:              2
+
+
+
+
+Transactions for 09/09/2012
+*************************************
+        G: 4.24  T: 2.74  N: 1.50
+   3    09:41PM  Truck#: T1102
+        G: 9.80  T: 2.32  N: 7.48
+   4    10:16PM  Truck#: T1103
+
+Product Total For: 09/09/2012
+_______________________________________
+        Total Net:           8.98
+  Number Of Loads:              2
+
+
+
+Agg 1 Total for
+Project: Prj1
+_______________________________________
+
+Product Total Net:            10.12
+Total Number Of Loads:            4
+
+
+*************************************
+
+Project Prj2
+Number P2
+Units of Measure Tons
+
+Product Agg 1
+Number 11
+
+
+
+Transactions for 09/08/2012
+*************************************
+        G: 4.20  T: 2.32  N: 1.88
+   1    08:31PM  Truck#: T1102
+        G: 4.24  T: 2.74  N: 1.50
+   2    09:05PM  Truck#: T1102
+
+Product Total For: 09/08/2012
+_______________________________________
+        Total Net:           3.38
+  Number Of Loads:              2
+
+
+
+Agg 1 Total for
+Project: Prj2
+_______________________________________
+
+Product Total Net:             3.38
+Total Number Of Loads:            2
+
+
+*************************************
+
+Project Test
+Number 3
+Units of Measure Lbs.
+
+Product Agg 1
+Number 11
+
+
+No Agg 1 Product
+for Project Test
+
+
+Agg 1 Total for
+Project: Test
+_______________________________________
+
+Product Total Net:                0
+Total Number Of Loads:            0
+
+
+Grand Total: Agg 1
+_______________________________________
+_______________________________________
+
+Grand Total Net:              13.50
+Total Loads:                      6
+
+End of report
+
+
+
+
+
+*************************************
+
+Printing Report for
+Customer: Cust 1
+
+*************************************
+
+*************************************
+
+Project Prj1
+Number P1
+Units of Measure Tons
+
+Product Agg 1
+Number 11
+
+
+
+Transactions for 09/08/2012
+*************************************
+        G: 3.04  T: 2.32  N: 0.72
+   1    08:23PM  Truck#: T1102
+        G: 2.74  T: 2.32  N: 0.42
+   2    08:30PM  Truck#: T1103
+
+Cust 1 Total For: 09/08/2012
+_______________________________________
+        Total Net:           1.14
+  Number Of Loads:              2
+
+
+
+
+Transactions for 09/09/2012
+*************************************
+        G: 4.24  T: 2.74  N: 1.50
+   3    09:41PM  Truck#: T1102
+        G: 9.80  T: 2.32  N: 7.48
+   4    10:16PM  Truck#: T1103
+
+Cust 1 Total For: 09/09/2012
+_______________________________________
+        Total Net:           8.98
+  Number Of Loads:              2
+
+
+
+Cust 1 Total for
+Product: Agg 1
+_______________________________________
+
+Product Total Net:            10.12
+Total Number Of Loads:            4
+
+
+Product Agg 2
+Number 12
+
+
+
+Transactions for 09/09/2012
+*************************************
+        G: 5.18  T: 2.32  N: 2.86
+   5    10:40PM  Truck#: T1103
+
+Cust 1 Total For: 09/09/2012
+_______________________________________
+        Total Net:           2.86
+  Number Of Loads:              1
+
+
+
+
+Transactions for 09/10/2012
+*************************************
+        G: 8.22  T: 4.74  N: 3.48
+   6    05:24PM  Truck#: 1106
+
+Cust 1 Total For: 09/10/2012
+_______________________________________
+        Total Net:           3.48
+  Number Of Loads:              1
+
+
+
+Cust 1 Total for
+Product: Agg 2
+_______________________________________
+
+Product Total Net:             6.34
+Total Number Of Loads:            2
+
+
+Cust 1 Total for
+Project: Prj1
+_______________________________________
+
+Product Total Net:            16.46
+Total Number Of Loads:            6
+
+
+*************************************
+
+Project Prj2
+Number P2
+Units of Measure Tons
+
+Product Agg 1
+Number 11
+
+
+
+Transactions for 09/08/2012
+*************************************
+        G: 4.20  T: 2.32  N: 1.88
+   1    08:31PM  Truck#: T1102
+        G: 4.24  T: 2.74  N: 1.50
+   2    09:05PM  Truck#: T1102
+
+Cust 1 Total For: 09/08/2012
+_______________________________________
+        Total Net:           3.38
+  Number Of Loads:              2
+
+
+
+Cust 1 Total for
+Product: Agg 1
+_______________________________________
+
+Product Total Net:             3.38
+Total Number Of Loads:            2
+
+
+Product Agg 2
+Number 12
+
+
+No Agg 2 Product
+for Project Prj2
+
+
+Cust 1 Total for
+Product: Agg 2
+_______________________________________
+
+Product Total Net:             0.00
+Total Number Of Loads:            0
+
+
+Cust 1 Total for
+Project: Prj2
+_______________________________________
+
+Product Total Net:             3.38
+Total Number Of Loads:            2
+
+
+*************************************
+
+Project Test
+Number 3
+Units of Measure Lbs.
+
+Product Agg 1
+Number 11
+
+
+No Agg 1 Product
+for Project Test
+
+
+Cust 1 Total for
+Product: Agg 1
+_______________________________________
+
+Product Total Net:                0
+Total Number Of Loads:            0
+
+
+Product Agg 2
+Number 12
+
+
+No Agg 2 Product
+for Project Test
+
+
+Cust 1 Total for
+Product: Agg 2
+_______________________________________
+
+Product Total Net:                0
+Total Number Of Loads:            0
+
+
+Cust 1 Total for
+Project: Test
+_______________________________________
+
+Product Total Net:                0
+Total Number Of Loads:            0
+
+
+Grand Total For: Cust 1
+_______________________________________
+_______________________________________
+
+Grand Total Net:              19.84
+Total Loads:                      8
+
+End of report
+
+
+
+
+

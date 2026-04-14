@@ -1,0 +1,4280 @@
+------------------------------------------------------------------------------
+-- Program Name: Gravel
+ 
+--
+-- Copyright 2005 Total Scale Service inc. as an unpublished work. 
+-- All Rights Reserved.
+--
+-- The information contained herein is confidential property of 
+-- Total Scale Service inc.  The use, copying, transfer or disclosure of such
+-- information is prohibited except by express written agreement with
+-- Total Scale Service inc..
+--
+-- First written on Month Day, Year by FirstName LastName.
+--
+-- Module Description:
+-- This file is the iRite source code for a 920i program.
+--
+-- This program will (fill in detailed description of the programs
+-- purpose here).
+------------------------------------------------------------------------------
+
+
+
+program Gravel;
+
+#include Import.iri
+  
+
+  ----------------------------------------------------------------------------
+  -- Begin constants and aliases definitions here.
+  
+  g_csProgName : constant string := "Gravel Program";  
+  g_csVersion : constant string := "0.21";
+  g_Printer : constant integer :=2;
+  -- End of constants and aliases.
+  ----------------------------------------------------------------------------
+  
+
+  ----------------------------------------------------------------------------
+  -- Begin user created types (enumerations, records, arrays) definitions.
+  type stringArray is array [201] of string;    
+  
+  type ProgramLevelType is (MainLevel, 
+                            SystemSetup,
+                            EditTime,
+                            EditDate,
+                            EditSource,
+                            EditTransaction,
+                            EditTables,
+                            AddTruckTablesLevel,
+                            GetReportDate,
+                            GetReprintTicketsDate,
+                            DisplayError,
+                            TareTruck, 
+                            TareStored,
+                            PrintStored,
+                            PrintTruck, 
+                            EditTareCustomer,
+                            EditTareProduct,
+                            EditTareProject,
+                            EditPrintCustomer,
+                            EditPrintProduct,
+                            EditPrintProject,
+                            GetTicketToFix,                            
+                            FixTransaction,
+                            FixGross,
+                            FixTare,  
+                            FixProduct, 
+                            FixProject,
+                            FixTruckCustomer,
+                            FixTruck,
+                            FixCustomer,  
+                            FixGrossTare,
+                            KeyedInTruckGetProject,
+                            ManualAddTruckGetProject,
+                            DisplaytruckInfoNoProject,
+                            DisplayTruckInfo,
+                            DisplayTruckInfoProduct,
+                            DisplayTruckInfoProject,
+                            DisplayTruckInfoCustomer,
+                            DisplayTruckInfoTare,
+                            ReportDataSelection,
+                            ReportScreen,
+                            ReportByProject,
+                            ReportByProduct,
+                            ReportByTruck,
+                            ReportOneTruck,
+                            ReportAllTrucks,
+                            ReportOneProject,
+                            ReportAllProjects,
+                            ReportByCustomer,
+                            ReportOneProduct,
+                            ReportAllProducts,
+                            ReportCancel,
+                            DataScreen, 
+                            TruckDataScreen,
+                            TransDataScreen,
+                            TruckDataPass,
+                            TransDataPass,
+                            AddNewProject, 
+                            AddNewProduct,
+                            AddNewTruck,
+                            AddNewCustomer,
+                            ReCheckTare,
+                            ReCheckPrint,   
+                            SelectTruckToEdit,
+                            SelectProjectToEdit,
+                            SelectProjectReport,
+                            SelectProductToEdit,
+                            SelectProductReport,
+                            SelectCustomerToEdit,
+                            SelectCustomerReport,
+                            EditTruckInfo,
+                            EditProductScreen, 
+                            EditProjectScreen,
+                            EditUnits,
+                            EditProjectInfo,
+                            EditProjectName,
+                            EditProjectNumber,
+                            EditKeyName,
+                            EditProjectTicket,
+                            EditProductInfo,
+                            EditProductName,
+                            EditProductNumber,
+                            TareTruckId, 
+                            TareTruckIdAddNew,
+                            PromptToAddTruck,
+                            WeighTareTruck,
+                            WeighPrintTruck,
+                            PrintTruckId
+                            );
+  
+type ScaleUnits is record 
+    PriWt : real;
+    SecWt : real;
+    TirWt : real;
+end record ;
+
+  
+       
+  -- End of user created types (enumerations, records, arrays).
+  ----------------------------------------------------------------------------
+
+
+
+  ----------------------------------------------------------------------------
+  -- Start global variables definitions here.
+  
+  type Weights is array [5] of ScaleUnits;     
+  g_ScaleWeights : Weights;
+  g_iBuild       : integer;
+  g_srcResult    : SysCode;                          
+  ProgramLevel   : ProgramLevelType;    
+  g_TicketIndex : integer;
+  g_ResetTarget : real :=0;
+  g_DBProject : ProjectDatabase;
+  g_DBProduct : ProductDatabase;
+  g_DBTruck : TruckDatabase;
+  g_DBCustomer : CustomerDatabase;
+  g_DBTrans :TransDatabase;
+  g_Index : integer;    
+  g_RecordCount : integer;   
+  g_IndexName: string;  
+  g_TruckId : string;   
+  g_CurrentTicket :stored integer;  
+  g_ReportDate : datetime;
+  OkToStoreInfo : syscode;
+  g_DateToSet : datetime;  
+  g_CurrentAxle : integer:=0;
+  g_CombinedWeight : ScaleUnits;  
+   -- End of global variables.  
+  ----------------------------------------------------------------------------
+
+  ----------------------------------------------------------------------------
+  -- Start functions and procedures definitions here. 
+  
+  
+  
+function SetVariableDate(UserString:string) : SysCode;
+--Declaration Section
+RetVal : SysCode;
+M:integer;
+D :integer;
+Y :integer;
+I : integer :=1;
+J : integer :=1; 
+DTString : stringarray;
+OneChar : string :="";
+begin      
+        DtString[1]:="";
+        DtString[2]:="";
+        DtString[3]:="";
+        for I := 1 to Len(UserString)
+   	    loop 
+   	        OneChar:=Mid$(UserString,I,1);
+   	        
+		  	if OneChar="." then 
+		  	    J:=J+1;
+		  	else            
+		  	    DtString[J]:=DtString[J]+Mid$(UserString,I,1);
+		  	    
+		  	end if;    
+		  	
+	  		
+       	end loop ;     
+       	
+		M:= StringToInteger(DtString[1]);
+		
+		D:= StringToInteger(DtString[2]);
+		if Len(DtString[3])>3 then 
+		     DtString[3]:=Right$(DtString[3],3);
+		end if;     
+		Y:= StringToInteger(DtString[3]); 
+	
+		Retval:=SetDate(g_DateToSet,Y,M,D); 
+		
+    return(RetVal);
+
+end; 
+  
+function SetVariableTime(UserString:string) : SysCode;
+--Declaration Section
+RetVal : SysCode;
+H:integer;
+M :integer;
+S :integer;
+I : integer :=1;
+J : integer :=1; 
+DTString : stringarray;
+OneChar : string :="";
+begin      
+        DtString[1]:="";
+        DtString[2]:="";
+        DtString[3]:="";
+        for I := 1 to Len(UserString)
+   	    loop 
+   	        OneChar:=Mid$(UserString,I,1);
+   	        
+		  	if OneChar="." then 
+		  	    J:=J+1;
+		  	else            
+		  	    DtString[J]:=DtString[J]+Mid$(UserString,I,1);
+		  	end if;    
+       	end loop ;     
+       	
+		H:= StringToInteger(DtString[1]);
+		
+		M:= StringToInteger(DtString[2]);
+		if Len(DtString[3])>3 then 
+		     DtString[3]:=Right$(DtString[3],3);
+		end if;     
+		S:= StringToInteger(DtString[3]); 
+	
+		Retval:=SetTime(g_DateToSet,H,M,S); 
+		
+    return(RetVal);
+
+end; 
+
+  
+  
+procedure WeighTruckScreen;
+--Declaration Section
+Truck:TruckInDatabase;
+Project:ProjectDatabase;
+Product : ProductDatabase;
+Customer    : CustomerDatabase;
+
+begin
+    
+    SelectScreen(2);
+    Truck.Name:=g_TruckId; 
+    Truck.FindFirst(TruckIn_Name);
+    SetLabelText(Lbl2S2,truck.Name);
+    Project.Name:=Truck.Project;
+    if Project.FindFirst(Project_Name)=SysOk then  -- Check if project exists
+        
+        if Project.Units=0 then
+            SetUnits(Scale1,Primary);
+            SetLabelText(Lbl9S2,RealToString(Truck.PriTare,0,0));
+        elsif Project.units=1 then
+            SetUnits(Scale1,Secondary);
+            SetLabelText(Lbl9S2,RealToString(Truck.SecTare,0,2));
+        elsif Project.Units=2 then
+            SetUnits(Scale1,Tertiary);
+            SetLabelText(Lbl9S2,RealToString(Truck.TirTare,0,2));
+        end if;    
+    
+    else
+        -- If no project is set then default weight to tons
+        SetUnits(Scale1,Secondary);
+        SetLabelText(Lbl9S2,RealToString(Truck.SecTare,0,2));
+        Truck.Project:="";
+        
+    end if;        
+    Product.Name:=Truck.Product;
+    if Product.FindFirst(Product_Name)<>SysOk then -- Check if product no longer exists
+    
+        Truck.Product:="";
+    
+    end if;
+    Customer.Name:=Truck.Customer;
+    if Customer.FindFirst(Customer_Name)<>SysOk then -- Check if Customer no longer exists
+    
+        Truck.Customer:="";
+        
+    end if;
+    Truck.Update;
+    SetLabelText(Lbl4S2,Truck.Project);
+    SetLabelText(Lbl6S2,Truck.Product); 
+    SetLabelText(Lbl10S2,Truck.Customer); 
+    SetSoftkeyText(1,"");  
+    SetSoftkeyText(2,"Change Project");
+    SetSoftkeyText(3,"Change Product");
+    SetSoftkeyText(4,"Change Customer");
+    SetSoftkeyText(5,"Cancel");
+    if ProgramLevel=WeighPrintTruck then
+        
+        OkToStoreInfo :=SysPermissionDenied;
+        if Truck.Project="" or Truck.Product="" or Truck.Customer="" then
+            
+            if Truck.Project="" then
+                SetLabelText(Lbl4S2,"Required.");
+            end if; 
+            if Truck.Product="" then
+                SetLabelText(Lbl6S2,"Required.");
+            end if; 
+            if Truck.Customer="" then
+                SetLabelText(Lbl10S2,"Required.");
+            end if; 
+            
+            SetLabelText(Lbl7S2,"Enter Required Information Before Weighing.");      
+        
+        else
+        
+            OkToStoreInfo :=SysOk;
+            SetLabelText(Lbl7S2,"Press Enter To Weigh");  
+        
+        end if;
+     
+    else  -- If its WeighTareTruck then
+        
+        if Truck.Project="" then
+            SetLabelText(Lbl4S2,"None Selected - Defaulted to Tons");
+        end if;
+        SetLabelText(Lbl6S2,Truck.Product); 
+        SetLabelText(Lbl10S2,Truck.Customer); 
+        OkToStoreInfo :=SysOk; 
+        SetLabelText(Lbl7S2,"Press Enter To Weigh");  
+          
+    end if;    
+    
+    return;
+
+end;
+
+
+  
+function UnitConversion(Base : Units; ReturnUnit:Units ) :real;
+--Declaration Section
+CFactor : real;
+begin
+    if Base=Primary then
+       if ReturnUnit=Primary then
+          CFactor:=1; 
+       elsif ReturnUnit=Secondary then
+          CFactor:=0.0005;
+       elsif ReturnUnit=Tertiary then
+          CFactor:=0.000454;
+       end if;
+    elsif Base=Secondary then
+       if ReturnUnit=Primary then
+          CFactor:=2000; 
+       elsif ReturnUnit=Secondary then
+          CFactor:=1;
+       elsif ReturnUnit=Tertiary then
+          CFactor:=0.908;
+       end if;
+     elsif Base=Tertiary then
+       if ReturnUnit=Primary then
+          CFactor:=2205.479; 
+       elsif ReturnUnit=Secondary then
+          CFactor:=1.1015;
+       elsif ReturnUnit=Tertiary then
+          CFactor:=1;
+       end if;
+    end if;        
+    return(CFactor);
+
+end;
+
+  function MakeVersionString : string; 
+    
+    sTemp : string;
+    
+  begin 
+    
+    if g_iBuild > 9 then
+      sTemp := ("Ver " + g_csVersion + "." + IntegerToString(g_iBuild, 2));
+    else
+      sTemp := ("Ver " + g_csVersion + ".0" + IntegerToString(g_iBuild, 1));
+    end if;
+      
+    return sTemp;
+    
+  end;  
+
+
+function UnitsString(Index:integer) : string;
+--Declaration Section
+US : string;
+begin
+    if Index=1 then 
+      US:="Tons";
+    elsif Index=2 then                             
+      US:="Tonnes";
+    else        
+      US:="Lbs.";
+    end if;  
+    return(US);
+
+end;
+
+procedure HideAxles;
+--Declaration Section
+
+begin             
+     g_ScaleWeights[1].PriWt:=0;
+     g_ScaleWeights[2].PriWt:=0;
+     g_ScaleWeights[3].PriWt:=0;
+     
+     g_ScaleWeights[1].SecWt:=0;
+     g_ScaleWeights[2].SecWt:=0;
+     g_ScaleWeights[3].SecWt:=0;
+     
+     g_ScaleWeights[1].TirWt:=0;
+     g_ScaleWeights[2].TirWt:=0;
+     g_ScaleWeights[3].TirWt:=0;
+     g_CurrentAxle:=0;
+    SetWidgetVisibility(lbl5S1,VOff);
+    SetWidgetVisibility(lbl3S1,VOff);
+    SetWidgetVisibility(lbl9S1,VOff);
+    SetWidgetVisibility(lbl7S1,VOff);
+    SetWidgetVisibility(lbl8S1,VOff);
+    SetWidgetVisibility(lbl10S1,VOff);
+    
+    return;
+end;
+                                 
+
+
+
+                                 
+function GetCombined(U : units) : real;
+--Declaration Section
+
+CurWt : real;  
+TotalWt : real;
+begin
+    GetGross(Scale1,U,CurWt);   
+    
+    if U=Primary then 
+        TotalWt:= g_ScaleWeights[1].PriWt+
+               g_ScaleWeights[2].PriWt+
+               g_ScaleWeights[3].PriWt+
+               CurWt;
+               
+    elsif U=Secondary then 
+        TotalWt:= g_ScaleWeights[1].SecWt+
+               g_ScaleWeights[2].SecWt+
+               g_ScaleWeights[3].SecWt+
+               CurWt;                                         
+               
+    else 
+        TotalWt:= g_ScaleWeights[1].TirWt+
+               g_ScaleWeights[2].TirWt+
+               g_ScaleWeights[3].TirWt+
+               CurWt;               
+               
+    end if;           
+               
+    return(TotalWt);
+
+end;
+
+
+
+
+
+
+
+procedure SetLabelWeight(Label: integer; Ut : Units; LabelWeight : ScaleUnits);
+--Declaration Section
+
+begin
+    if Ut=Primary then                           
+        SetLabelText(Label,RealToString(LabelWeight.PriWt,0,0));
+    elsif Ut=Secondary then
+        SetLabelText(Label,RealToString(LabelWeight.SecWt,0,2));
+    else
+        SetLabelText(Label,RealToString(LabelWeight.TirWt,0,2));
+    end if;
+    return;
+
+end;
+
+
+
+
+procedure UpdateAxles;
+--Declaration Section
+Ut :Units;   
+PriWt : real;
+SecWt : real;
+TirWt : real;           
+DispWt : real;
+UnitsString : string;
+begin                
+    
+    --StoreAxleWeight;
+    
+    GetUnits(Scale1,Ut);
+    GetGross(Scale1,Ut,DispWt);
+    GetUnitsString(Scale1,Ut,UnitsString);      
+    if g_CurrentAxle=0 then
+        HideAxles;
+    elsif g_CurrentAxle =1 then
+        SetWidgetVisibility(lbl8S1,VOn);
+        SetWidgetVisibility(lbl10S1,VOn);     
+        
+    elsif g_CurrentAxle=2 then
+        SetWidgetVisibility(lbl9S1,VOn);
+        SetWidgetVisibility(lbl7S1,VOn);                 
+    elsif g_CurrentAxle=3 then
+        SetWidgetVisibility(lbl5S1,VOn);
+        SetWidgetVisibility(lbl3S1,VOn);                         
+    end if;      
+        SetLabelWeight(lbl8S1,Ut, g_ScaleWeights[1]);    
+        SetLabelWeight(lbl7S1,Ut, g_ScaleWeights[2]);    
+        SetLabelWeight(lbl5S1,Ut, g_ScaleWeights[3]);    
+
+    if Ut=Primary then                           
+        SetLabelText(Lbl6S1,RealToString(GetCombined(Ut),0,0));
+        SetLabelText(Lbl5S2,RealToString(GetCombined(Ut),0,0));
+        SetLabelText(lbl13S1,RealToString(DispWt,0,0));    
+
+    elsif Ut=Secondary then
+        SetLabelText(Lbl6S1,RealToString(GetCombined(Ut),0,2));
+        SetLabelText(Lbl15S2,RealToString(GetCombined(Ut),0,2));     
+        SetLabelText(lbl13S1,RealToString(DispWt,0,2));        
+        
+    else
+        SetLabelText(Lbl6S1,RealToString(GetCombined(Ut),0,2));
+        SetLabelText(Lbl15S2,RealToString(GetCombined(Ut),0,2));         
+        SetLabelText(lbl13S1,RealToString(DispWt,0,2));        
+        
+    end if ;        
+    
+    SetLabelText(lbl13S2,"Total Combined Weight ("+UnitsString+")");
+    SetLabelText(lbl12S1,"Total Combined Weight ("+UnitsString+")");
+
+
+    
+            
+    return;
+end;
+
+
+
+
+procedure PrintProductTotals(ReportDate:datetime ; ProjectName:string;ProductName:string ;TicketNumber : integer ;ProjectUnits: integer);
+--Declaration Section
+Trans :TransDatabase;  
+Project : ProjectDatabase;
+Product : ProductDatabase;   
+StrOut : string;
+ProductTotal : real:=0;
+ProductCount : integer:=0;
+
+ProjectTotal : real:=0;
+ProjectCount : integer:=0;
+
+GrandTotal : real :=0;
+GrandCount : integer :=0; 
+FindData : syscode;                                       
+
+
+--Delay : integer;
+begin           
+
+                if Trans.GetFirst=SysOk then  
+                    FindData:=SysOk; 
+                    while FindData=SysOk
+                    loop
+                        if Date$(Trans.TimeDate)=Date$(ReportDate) and
+                            Trans.TransNum<=TicketNumber and
+                            Trans.ProdName=ProductName and
+                            Trans.ProjName =ProjectName then
+                            ProjectCount:=ProjectCount+1;
+                            ProductCount:=ProductCount+1;
+                            if ProjectUnits=0 then 
+                                  ProjectTotal:=ProjectTotal+(Trans.PriGross-Trans.PriTare);
+                                  ProductTotal:=ProductTotal+(Trans.PriGross-Trans.PriTare);
+                            elsif ProjectUnits=1 then
+                                  ProjectTotal:=ProjectTotal+(Trans.SecGross-Trans.SecTare);
+                                  ProductTotal:=ProductTotal+(Trans.SecGross-Trans.SecTare);
+                            elsif ProjectUnits=2 then
+                                  ProjectTotal:=ProjectTotal+(Trans.TirGross-Trans.TirTare);
+                                  ProductTotal:=ProductTotal+(Trans.TirGross-Trans.TirTare);                            
+                            end if;  
+                        end if;
+                        FindData:=Trans.GetNext;
+                        if FindData<>SysOk then 
+                            WriteLn(g_Printer,"  Daily Totals ");
+                            if ProjectUnits=0 then
+                                WriteLn(g_Printer,"  Product Total Net: "+RealToString(ProductTotal,12,0));
+                            else
+                                WriteLn(g_Printer,"  Product Total Net: "+RealToString(ProductTotal,10,2));
+                            end if;
+                            WriteLn(g_Printer,    "  Number Of Loads:   "+RealToString(ProductCount,10,0));
+                            exit;
+                         end if;   
+                    end loop;                
+                end if;
+    return;
+
+end;
+
+
+
+
+
+function StoreAxleWeight : SysCode;
+--Declaration Section
+Code : sysCode := SysOk;
+begin       
+            if g_CurrentAxle<4 then
+                
+            
+                if GetGross(scale1,Primary,g_ScaleWeights[g_CurrentAxle].PriWt )=SysOk and
+                    GetGross(scale1,Secondary,g_ScaleWeights[g_CurrentAxle].SecWt)=SysOk and
+                    GetGross(scale1,Tertiary,g_ScaleWeights[g_CurrentAxle].TirWt)=SysOk then
+                    
+                    Code:= SysOk;                  
+                    
+                else
+                    Code:= SysOutOfRange;            
+                end if; 
+                UpdateAxles;                             
+            end if;
+            return Code;                                            
+            
+end;
+
+  
+  
+
+
+procedure MainScreen;
+--Declaration Section
+
+begin  
+    DisplayStatus(""); 
+    EnableHandler(Numerickeypressed);   
+
+    ProgramLevel :=MainLevel;
+    SelectScreen(1);
+    SetSoftkeyText(1,"System Setup"); 
+    SetSoftkeyText(2,""); 
+    SetSoftkeyText(3,"Tables");
+    SetSoftkeyText(4,"");
+    SetSoftkeyText(5,"Reports/Data");
+    SetLabelText(lbl1S1,"Push Print To Print Ticket");
+    SetLabelText(lbl2S1,"Press Tare To Light Weigh Trucks"); 
+    return;
+
+end;
+
+
+
+
+procedure DelayPrint;
+--Declaration Section
+Delay: integer;
+begin
+     for Delay := 1 to 9500
+         loop 
+             Delay:=Delay ;
+         end loop ;                             
+
+    return;
+
+end;
+
+procedure PrintCustomerReport(sCustomer:string);
+--Declaration Section
+Trans :TransDatabase;  
+Project : ProjectDatabase;
+Product : ProductDatabase;   
+StrOut : string;
+ProductTotal : real;
+ProductCount : integer;
+
+ProjectTotal : real;
+ProjectCount : integer;
+
+DateCount   : integer;
+DateTotal   : real;
+
+GrandTotal : real :=0;
+GrandCount : integer :=0; 
+FindData : syscode;     
+CurrentDate : string;     
+Delay : integer;
+begin
+   
+   SelectScreen(8);        
+   SetLabelText(Lbl1S8,"Printing");
+   SetLabelText(Lbl2S8,"Report For");
+   SetLabelText(lbl3S8,"Customer: "+sCustomer);
+   SetLabelText(Lbl4S8,""); 
+   SetSoftkeyText(1,"");
+   SetSoftkeyText(2,"");
+   SetSoftkeyText(3,"");
+   SetSoftkeyText(4,"");
+   SetSoftkeyText(5,"");  
+       
+   Project.Sort(Project_Name);
+   Product.Sort(Product_Name);
+   FindData:=Project.GetFirst;
+   if Project.GetFirst= SysOk then
+     
+     WriteLn(g_Printer,"*************************************");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"Printing Report for");
+     WriteLn(g_Printer,"Customer: "+sCustomer);
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"*************************************");
+    
+     DelayPrint;
+     while FindData=SysOk 
+     loop                             
+        
+        ProjectTotal:=0;
+        ProjectCount:=0;
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"*************************************");
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"Project "+Project.Name);
+        WriteLn(g_Printer,"Number "+Project.Number);
+        WriteLn(g_Printer,"Units of Measure "+UnitsString(Project.Units));
+
+        DelayPrint;
+        if Product.GetFirst =SysOk then 
+            while FindData=SysOk
+            loop      
+        
+                ProductTotal:=0;
+                ProductCount:=0;
+                CurrentDate:="";
+                WriteLn(g_Printer,"");
+                WriteLn(g_Printer,"Product "+Product.Name);
+                WriteLn(g_Printer,"Number "+Product.Number);
+                WriteLn(g_Printer,"");
+                
+                
+                if Trans.GetFirst=SysOk then  
+                    FindData:=SysOk; 
+                    while FindData=SysOk
+                    loop   
+                        
+                        if Trans.ProdName=Product.Name and
+                            Trans.Customer=sCustomer and
+                            Trans.ProjName=Project.Name then
+                            
+                            if Date$(Trans.timedate) = CurrentDate then
+                        
+                                DateCount:=DateCount+1;
+                                if Project.Units=0 then 
+                                    
+                                    DateTotal:=DateTotal+(Trans.PriGross-Trans.PriTare);
+                                    
+                                elsif Project.Units=1 then
+                                    
+                                    DateTotal:=DateTotal+(Trans.SecGross-Trans.SecTare);
+                                    
+                                elsif Project.Units=2 then
+                                    
+                                    DateTotal:=DateTotal+(Trans.TirGross-Trans.TirTare);                            
+                                    
+                                end if;
+                                                        
+                            else
+                                
+                                if CurrentDate<>"" then  -- If CurrentDate is null then we just started
+                                                         -- Don't Print this section yet.
+                                    WriteLn(g_Printer,"");
+                                    WriteLn(g_Printer,sCustomer+" Total For: "+CurrentDate);
+                                    WriteLn(g_Printer,"_______________________________________");           
+                                    if Project.Units=0 then      -- If pounds remove decimal
+                                        WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,0));
+                                    else
+                                        WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,2));
+                                    end if;
+                                    WriteLn(g_Printer,"  Number Of Loads:   "+RealToString(DateCount,12,0));
+                                    WriteLn(g_Printer,"");
+                                    WriteLn(g_Printer,"");
+                
+                                end if;    
+                                    
+                                DateCount:=1;
+                                WriteLn(g_Printer,"");
+                                WriteLn(g_Printer,"");
+                                WriteLn(g_Printer,"Transactions for "+Date$(Trans.timedate));
+                                WriteLn(g_Printer,"*************************************");
+                                CurrentDate:=Date$(Trans.timedate);
+                                if Project.Units=0 then 
+                                    
+                                    DateTotal:=(Trans.PriGross-Trans.PriTare);
+                                    
+                                elsif Project.Units=1 then
+                                   
+                                    DateTotal:=(Trans.SecGross-Trans.SecTare);
+                                   
+                                elsif Project.Units=2 then
+                                   
+                                    DateTotal:=(Trans.TirGross-Trans.TirTare);                            
+                                    
+                                end if;
+                                    
+                            end if;
+                            
+                            ProjectCount:=ProjectCount+1;
+                            ProductCount:=ProductCount+1;
+                            if Project.Units=0 then 
+                                  ProjectTotal:=ProjectTotal+(Trans.PriGross-Trans.PriTare);
+                                  ProductTotal:=ProductTotal+(Trans.PriGross-Trans.PriTare);
+                                StrOut:="        G:"+RealToString(Trans.PriGross,7,0)+"  T:"+RealToString(Trans.PriTare,7,0)+"  N:"+RealToString((Trans.PriGross-Trans.PriTare),7,0);
+                            elsif Project.Units=1 then
+                                  ProjectTotal:=ProjectTotal+(Trans.SecGross-Trans.SecTare);
+                                  ProductTotal:=ProductTotal+(Trans.SecGross-Trans.SecTare);
+                                StrOut:="        G:"+RealToString(Trans.SecGross,5,2)+"  T:"+RealToString(Trans.SecTare,5,2)+"  N:"+RealToString((Trans.SecGross-Trans.SecTare),5,2);
+                            elsif Project.Units=2 then
+                                  ProjectTotal:=ProjectTotal+(Trans.TirGross-Trans.TirTare);
+                                  ProductTotal:=ProductTotal+(Trans.TirGross-Trans.TirTare);                            
+                                StrOut:="        G:"+RealToString(Trans.TirGross,5,2)+"  T:"+RealToString(Trans.TirTare,5,2)+"  N:"+RealToString((Trans.TirGross-Trans.TirTare),5,2);        
+                            end if;  
+                            WriteLn(g_printer,StrOut);
+                            StrOut:="   "+IntegerToString(Trans.Ticket,0)+"    "+Time$(trans.timedate)+"  Truck#: "+Trans.TruckId;
+                            WriteLn(g_printer,StrOut); 
+                             
+                            DelayPrint;                            
+                            
+                        end if;
+                        FindData:=Trans.GetNext;
+                        if FindData<>SysOk then 
+                            
+                            if CurrentDate="" then
+                            
+                                WriteLn(g_Printer,"");
+                                WriteLn(g_Printer,"No "+Product.Name+" Product");
+                                WriteLn(g_Printer,"for Project "+Project.Name);
+                                WriteLn(g_Printer,"");
+                                
+                            else
+                            
+                                WriteLn(g_Printer,"");
+                                WriteLn(g_Printer,sCustomer+" Total For: "+CurrentDate);
+                                WriteLn(g_Printer,"_______________________________________");           
+                                if Project.Units=0 then      -- If pounds remove decimal
+                                    WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,0));
+                                else
+                                    WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,2));
+                                end if;
+                                WriteLn(g_Printer,"  Number Of Loads:   "+RealToString(DateCount,12,0));
+                                WriteLn(g_Printer,"");
+                                WriteLn(g_Printer,"");
+                                
+                            end if;
+                        end if;  
+                    end loop;  -- Transaction Loop              
+                end if;
+           
+                WriteLn(g_Printer,"");
+                WriteLn(g_Printer,sCustomer+" Total for");
+                WriteLn(g_Printer,"Product: "+Product.Name);
+                WriteLn(g_Printer,"_______________________________________");                      
+                WriteLn(g_Printer,"");
+                if Project.Units=0 then      -- If pounds remove decimal
+                    WriteLn(g_Printer,"Product Total Net:     "+RealToString(ProductTotal,12,0));
+                else
+                    WriteLn(g_Printer,"Product Total Net:     "+RealToString(ProductTotal,12,2));
+                end if;
+                WriteLn(g_Printer,"Total Number Of Loads: "+RealToString(ProductCount,12,0)); 
+                WriteLn(g_Printer,"");
+        
+                FindData:=Product.GetNext;
+                    
+            end loop;  -- Product Loop
+        end if;
+        
+        GrandTotal:=GrandTotal+ProjectTotal;
+        GrandCount:=GrandCount+ProjectCount;
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,sCustomer+" Total for");
+        WriteLn(g_Printer,"Project: "+Project.Name);
+        WriteLn(g_Printer,"_______________________________________");                      
+        WriteLn(g_Printer,"");
+        if Project.Units=0 then      -- If pounds remove decimal
+            WriteLn(g_Printer,"Product Total Net:     "+RealToString(ProjectTotal,12,0));
+        else
+            WriteLn(g_Printer,"Product Total Net:     "+RealToString(ProjectTotal,12,2));
+        end if;
+        WriteLn(g_Printer,"Total Number Of Loads: "+RealToString(ProjectCount,12,0)); 
+        WriteLn(g_Printer,"");
+        FindData:=Project.GetNext;
+        
+     end loop;    -- Project Loop
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"Grand Total For: "+sCustomer);
+     WriteLn(g_Printer,"_______________________________________");                      
+     WriteLn(g_Printer,"_______________________________________");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"Grand Total Net:       "+RealToString(GrandTotal,12,2));
+     WriteLn(g_Printer,"Total Loads:         "+RealToString(GrandCount,14,0));
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"End of report");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+   end if;                                        
+   
+   MainScreen;
+   return;
+
+end;
+
+
+procedure PrintProjectReport(sProject:string);
+--Declaration Section
+Trans :TransDatabase;  
+Project : ProjectDatabase;
+Product : ProductDatabase;   
+StrOut : string;
+ProjectTotal : real;
+ProjectCount : integer;
+
+DateCount   : integer;
+DateTotal   : real;
+
+FindData : syscode;
+CurrentDate : string;     
+Delay : integer;
+begin           
+   
+   SelectScreen(8);
+   SetLabelText(Lbl1S8,"Printing");
+   SetLabelText(Lbl2S8,"Report For");
+   SetLabelText(lbl3S8,"Project: "+sProject);
+   SetLabelText(Lbl4S8,""); 
+   SetSoftkeyText(2,"");
+   SetSoftkeyText(3,"");
+   SetSoftkeyText(4,"");
+   SetSoftkeyText(5,"");  
+       
+   Project.Sort(Project_Name);
+   Trans.Sort(Trans_TimeDate);
+   FindData:=Project.GetFirst;
+   if Project.GetFirst= SysOk then
+     
+     WriteLn(g_Printer,"*************************************");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"Printing Report for");
+     WriteLn(g_Printer,"Project: "+sProject);
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"*************************************");
+    
+     DelayPrint;
+     while FindData=SysOk 
+     loop                             
+        
+        WriteLn(g_Printer,"");
+        
+        if Project.Name=sProject then
+        
+            WriteLn(g_Printer,"");
+            WriteLn(g_Printer,"*************************************");
+            ProjectTotal:=0;
+            ProjectCount:=0;
+            WriteLn(g_Printer,"");
+            WriteLn(g_Printer,"Project "+Project.Name);
+            WriteLn(g_Printer,"Number "+Project.Number);
+            WriteLn(g_Printer,"Units of Measure "+UnitsString(Project.Units));
+    
+            DelayPrint;
+           
+            CurrentDate:="";
+            WriteLn(g_Printer,"");
+            
+            if Trans.GetFirst=SysOk then  
+                FindData:=SysOk; 
+                while FindData=SysOk
+                loop   
+                    
+                    if Trans.ProjName=Project.Name then
+                        
+                        if Date$(Trans.timedate) = CurrentDate then
+                        
+                            DateCount:=DateCount+1;
+                            if Project.Units=0 then 
+                                ProjectTotal:=ProjectTotal+(Trans.PriGross-Trans.PriTare);
+                                DateTotal:=DateTotal+(Trans.PriGross-Trans.PriTare);
+                                StrOut:="        G:"+RealToString(Trans.PriGross,7,0)+"  T:"+RealToString(Trans.PriTare,7,0)+"  N:"+RealToString((Trans.PriGross-Trans.PriTare),7,0);
+                            elsif Project.Units=1 then
+                                ProjectTotal:=ProjectTotal+(Trans.SecGross-Trans.SecTare);
+                                DateTotal:=DateTotal+(Trans.SecGross-Trans.SecTare);
+                                StrOut:="        G:"+RealToString(Trans.SecGross,5,2)+"  T:"+RealToString(Trans.SecTare,5,2)+"  N:"+RealToString((Trans.SecGross-Trans.SecTare),5,2);
+                            elsif Project.Units=2 then
+                                ProjectTotal:=ProjectTotal+(Trans.TirGross-Trans.TirTare);
+                                DateTotal:=DateTotal+(Trans.TirGross-Trans.TirTare);                            
+                                StrOut:="        G:"+RealToString(Trans.TirGross,5,2)+"  T:"+RealToString(Trans.TirTare,5,2)+"  N:"+RealToString((Trans.TirGross-Trans.TirTare),5,2);        
+                            end if;
+                            
+                        else
+                            
+                            if CurrentDate<>"" then  -- If CurrentDate is null then we just started
+                                                    -- Don't Print this section yet.
+                                WriteLn(g_Printer,"");
+                                WriteLn(g_Printer,"Project Total For: "+CurrentDate);
+                                WriteLn(g_Printer,"_______________________________________");           
+                                if Project.Units=0 then      -- If pounds remove decimal
+                                    WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,0));
+                                else
+                                    WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,2));
+                                end if;
+                                WriteLn(g_Printer,"  Number Of Loads:   "+RealToString(DateCount,12,0));
+                                WriteLn(g_Printer,"");
+                                WriteLn(g_Printer,"");
+                    
+                            end if;    
+                                    
+                            DateCount:=1;
+                            WriteLn(g_Printer,"");
+                            WriteLn(g_Printer,"");
+                            WriteLn(g_Printer,"Transactions for "+Date$(Trans.timedate));
+                            WriteLn(g_Printer,"*************************************");
+                            CurrentDate:=Date$(Trans.timedate);
+                                  
+                            if Project.Units=0 then 
+                                ProjectTotal:=ProjectTotal+(Trans.PriGross-Trans.PriTare);
+                                DateTotal:=(Trans.PriGross-Trans.PriTare);
+                                StrOut:="        G:"+RealToString(Trans.PriGross,7,0)+"  T:"+RealToString(Trans.PriTare,7,0)+"  N:"+RealToString((Trans.PriGross-Trans.PriTare),7,0);
+                            elsif Project.Units=1 then
+                                ProjectTotal:=ProjectTotal+(Trans.SecGross-Trans.SecTare);
+                                DateTotal:=(Trans.SecGross-Trans.SecTare);
+                                StrOut:="        G:"+RealToString(Trans.SecGross,5,2)+"  T:"+RealToString(Trans.SecTare,5,2)+"  N:"+RealToString((Trans.SecGross-Trans.SecTare),5,2);
+                            elsif Project.Units=2 then
+                                ProjectTotal:=ProjectTotal+(Trans.TirGross-Trans.TirTare);
+                                DateTotal:=(Trans.TirGross-Trans.TirTare);                            
+                                StrOut:="        G:"+RealToString(Trans.TirGross,5,2)+"  T:"+RealToString(Trans.TirTare,5,2)+"  N:"+RealToString((Trans.TirGross-Trans.TirTare),5,2);        
+                            end if;
+                                
+                        end if;
+                        WriteLn(g_printer,StrOut); 
+                        StrOut:="   "+IntegerToString(Trans.Ticket,0)+"    "+Time$(trans.timedate)+"  Truck#: "+Trans.TruckId;
+                        ProjectCount:=ProjectCount+1;
+                        WriteLn(g_printer,StrOut); 
+                        DelayPrint;                            
+                        
+                    end if;
+                    FindData:=Trans.GetNext;
+                    
+                    if FindData<>SysOk then
+                    
+                        WriteLn(g_Printer,"");
+                        WriteLn(g_Printer,"Project Total For: "+CurrentDate);
+                        WriteLn(g_Printer,"_______________________________________");           
+                        if Project.Units=0 then      -- If pounds remove decimal
+                            WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,0));
+                        else
+                            WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,2));
+                        end if;
+                        WriteLn(g_Printer,"  Number Of Loads:   "+RealToString(DateCount,12,0));
+                        WriteLn(g_Printer,"");
+                        WriteLn(g_Printer,"");
+                    
+                    end if;            
+                
+                end loop;  -- Transaction Loop              
+    
+            end if;
+            
+            WriteLn(g_Printer,"");
+            WriteLn(g_Printer,"_______________________________________");                      
+            WriteLn(g_Printer,"_______________________________________");                      
+            WriteLn(g_Printer,"");
+            if Project.Units=0 then      -- If pounds remove decimal
+                WriteLn(g_Printer,"Project Total Net:    "+RealToString(ProjectTotal,12,0));
+            else
+                WriteLn(g_Printer,"Project Total Net:    "+RealToString(ProjectTotal,12,2));
+            end if;
+            WriteLn(g_Printer,"Total Number Of Loads:"+RealToString(ProjectCount,12,0)); 
+            WriteLn(g_Printer,"");
+            
+        end if;    
+        FindData:=Project.GetNext;
+               
+     end loop;    -- Project Loop
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"_______________________________________");                      
+     WriteLn(g_Printer,"_______________________________________");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"End of report");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+   end if;                                        
+   
+   MainScreen;
+   return;
+
+end;
+
+procedure PrintProductReport(sProduct:string);
+--Declaration Section
+Trans :TransDatabase;  
+Project : ProjectDatabase;
+Product : ProductDatabase;   
+StrOut : string;
+ProductTotal : real;
+ProductCount : integer;
+
+ProjectTotal : real;
+ProjectCount : integer;
+
+DateCount   : integer;
+DateTotal   : real;
+
+GrandTotal : real :=0;
+GrandCount : integer :=0; 
+FindData : syscode;     
+CurrentDate : string;     
+Delay : integer;
+begin           
+   
+   SelectScreen(8);
+   SetLabelText(Lbl1S8,"Printing");
+   SetLabelText(Lbl2S8,"Report For");
+   SetLabelText(lbl3S8,"Product: "+sProduct);
+   SetLabelText(Lbl4S8,""); 
+   SetSoftkeyText(2,"");
+   SetSoftkeyText(3,"");
+   SetSoftkeyText(4,"");
+   SetSoftkeyText(5,"");  
+       
+   Project.Sort(Project_Name);
+   Product.Sort(Product_Name);
+   FindData:=Project.GetFirst;
+   if Project.GetFirst= SysOk then
+     
+     WriteLn(g_Printer,"*************************************");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"Printing Report for");
+     WriteLn(g_Printer,"Product: "+sProduct);
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"*************************************");
+    
+     DelayPrint;
+     while FindData=SysOk 
+     loop                             
+    
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"*************************************");
+        ProjectTotal:=0;
+        ProjectCount:=0;
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"Project "+Project.Name);
+        WriteLn(g_Printer,"Number "+Project.Number);
+        WriteLn(g_Printer,"Units of Measure "+UnitsString(Project.Units));
+
+        DelayPrint;
+        if Product.GetFirst =SysOk then 
+            while FindData=SysOk
+            loop      
+            
+                if Product.Name=sProduct then
+                    
+                    ProductTotal:=0;
+                    ProductCount:=0;
+                    CurrentDate:="";
+                    WriteLn(g_Printer,"");
+                    WriteLn(g_Printer,"Product "+Product.Name);
+                    WriteLn(g_Printer,"Number "+Product.Number);
+                    WriteLn(g_Printer,"");
+                    
+                    
+                    if Trans.GetFirst=SysOk then  
+                        FindData:=SysOk; 
+                        while FindData=SysOk
+                        loop   
+                            
+                            if Trans.ProdName=Product.Name and
+                                Trans.ProjName=Project.Name then
+                                
+                                if Date$(Trans.timedate) = CurrentDate then
+                            
+                                    DateCount:=DateCount+1;
+                                    if Project.Units=0 then 
+                                        
+                                        DateTotal:=DateTotal+(Trans.PriGross-Trans.PriTare);
+                                        
+                                    elsif Project.Units=1 then
+                                        
+                                        DateTotal:=DateTotal+(Trans.SecGross-Trans.SecTare);
+                                        
+                                    elsif Project.Units=2 then
+                                        
+                                        DateTotal:=DateTotal+(Trans.TirGross-Trans.TirTare);                            
+                                        
+                                    end if;
+                                                            
+                                else
+                                    
+                                    if CurrentDate<>"" then  -- If CurrentDate is null then we just started
+                                                             -- Don't Print this section yet.
+                                        WriteLn(g_Printer,"");
+                                        WriteLn(g_Printer,"Product Total For: "+CurrentDate);
+                                        WriteLn(g_Printer,"_______________________________________");           
+                                        if Project.Units=0 then      -- If pounds remove decimal
+                                            WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,0));
+                                        else
+                                            WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,2));
+                                        end if;
+                                        WriteLn(g_Printer,"  Number Of Loads:   "+RealToString(DateCount,12,0));
+                                        WriteLn(g_Printer,"");
+                                        WriteLn(g_Printer,"");
+                    
+                                    end if;    
+                                        
+                                    DateCount:=1;
+                                    WriteLn(g_Printer,"");
+                                    WriteLn(g_Printer,"");
+                                    WriteLn(g_Printer,"Transactions for "+Date$(Trans.timedate));
+                                    WriteLn(g_Printer,"*************************************");
+                                    CurrentDate:=Date$(Trans.timedate);
+                                    if Project.Units=0 then 
+                                        
+                                        DateTotal:=(Trans.PriGross-Trans.PriTare);
+                                        
+                                    elsif Project.Units=1 then
+                                       
+                                        DateTotal:=(Trans.SecGross-Trans.SecTare);
+                                       
+                                    elsif Project.Units=2 then
+                                       
+                                        DateTotal:=(Trans.TirGross-Trans.TirTare);                            
+                                        
+                                    end if;
+                                        
+                                end if;
+                                
+                                ProjectCount:=ProjectCount+1;
+                                ProductCount:=ProductCount+1;
+                                if Project.Units=0 then 
+                                      ProjectTotal:=ProjectTotal+(Trans.PriGross-Trans.PriTare);
+                                      ProductTotal:=ProductTotal+(Trans.PriGross-Trans.PriTare);
+                                    StrOut:="        G:"+RealToString(Trans.PriGross,7,0)+"  T:"+RealToString(Trans.PriTare,7,0)+"  N:"+RealToString((Trans.PriGross-Trans.PriTare),7,0);
+                                elsif Project.Units=1 then
+                                      ProjectTotal:=ProjectTotal+(Trans.SecGross-Trans.SecTare);
+                                      ProductTotal:=ProductTotal+(Trans.SecGross-Trans.SecTare);
+                                    StrOut:="        G:"+RealToString(Trans.SecGross,5,2)+"  T:"+RealToString(Trans.SecTare,5,2)+"  N:"+RealToString((Trans.SecGross-Trans.SecTare),5,2);
+                                elsif Project.Units=2 then
+                                      ProjectTotal:=ProjectTotal+(Trans.TirGross-Trans.TirTare);
+                                      ProductTotal:=ProductTotal+(Trans.TirGross-Trans.TirTare);                            
+                                    StrOut:="        G:"+RealToString(Trans.TirGross,5,2)+"  T:"+RealToString(Trans.TirTare,5,2)+"  N:"+RealToString((Trans.TirGross-Trans.TirTare),5,2);        
+                                end if;  
+                                WriteLn(g_printer,StrOut);
+                                StrOut:="   "+IntegerToString(Trans.Ticket,0)+"    "+Time$(trans.timedate)+"  Truck#: "+Trans.TruckId;
+                                WriteLn(g_printer,StrOut); 
+                                 
+                                DelayPrint;                            
+                                
+                            end if;
+                            FindData:=Trans.GetNext;
+                            if FindData<>SysOk then 
+                                
+                                if CurrentDate="" then
+                                
+                                    WriteLn(g_Printer,"");
+                                    WriteLn(g_Printer,"No "+Product.Name+" Product");
+                                    WriteLn(g_Printer,"for Project "+Project.Name);
+                                    WriteLn(g_Printer,"");
+                                    
+                                else
+                                
+                                    WriteLn(g_Printer,"");
+                                    WriteLn(g_Printer,"Product Total For: "+CurrentDate);
+                                    WriteLn(g_Printer,"_______________________________________");           
+                                    if Project.Units=0 then      -- If pounds remove decimal
+                                        WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,0));
+                                    else
+                                        WriteLn(g_Printer,"        Total Net:   "+RealToString(DateTotal,12,2));
+                                    end if;
+                                    WriteLn(g_Printer,"  Number Of Loads:   "+RealToString(DateCount,12,0));
+                                    WriteLn(g_Printer,"");
+                                    WriteLn(g_Printer,"");
+                                    
+                                end if;
+                            end if;  
+                        end loop;  -- Transaction Loop              
+                    end if;
+                end if;
+                FindData:=Product.GetNext;
+                    
+            end loop;  -- Product Loop
+        end if;
+        
+        GrandTotal:=GrandTotal+ProjectTotal;
+        GrandCount:=GrandCount+ProjectCount;
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,sProduct+" Total for");
+        WriteLn(g_Printer,"Project: "+Project.Name);
+        WriteLn(g_Printer,"_______________________________________");                      
+        WriteLn(g_Printer,"");
+        if Project.Units=0 then      -- If pounds remove decimal
+            WriteLn(g_Printer,"Product Total Net:     "+RealToString(ProductTotal,12,0));
+        else
+            WriteLn(g_Printer,"Product Total Net:     "+RealToString(ProductTotal,12,2));
+        end if;
+        WriteLn(g_Printer,"Total Number Of Loads: "+RealToString(ProductCount,12,0)); 
+        WriteLn(g_Printer,"");
+        FindData:=Project.GetNext;
+        
+     end loop;    -- Project Loop
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"Grand Total: "+sProduct);
+     WriteLn(g_Printer,"_______________________________________");                      
+     WriteLn(g_Printer,"_______________________________________");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"Grand Total Net:       "+RealToString(GrandTotal,12,2));
+     WriteLn(g_Printer,"Total Loads:         "+RealToString(GrandCount,14,0));
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"End of report");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+   end if;                                        
+   
+   MainScreen;
+   return;
+
+end;
+
+
+procedure PrintReport(ReportDate:datetime);
+--Declaration Section
+Trans :TransDatabase;  
+Project : ProjectDatabase;
+Product : ProductDatabase;   
+StrOut : string;
+ProductTotal : real;
+ProductCount : integer;
+ProjectTotal : real;
+ProjectCount : integer;
+
+GrandTotal : real :=0;
+GrandCount : integer :=0; 
+FindData : syscode;     
+Delay : integer;
+begin           
+   SetLabelText(Lbl1S8,"Printing");
+   SetLabelText(Lbl2S8,"Report For");
+   SetLabelText(lbl3S8,Date$(ReportDate));
+   SetLabelText(Lbl4S8,""); 
+   SetSoftkeyText(2,"");
+   SetSoftkeyText(3,"");
+   SetSoftkeyText(4,"");
+   SetSoftkeyText(5,"");  
+       
+   Project.Sort(Project_Name);
+   Product.Sort(Product_Name);
+   FindData:=Project.GetFirst;
+   if Project.GetFirst= SysOk then
+     WriteLn(g_Printer,"Report For Date "+Date$(ReportDate));
+
+     DelayPrint;
+     while FindData=SysOk 
+     loop                             
+        WriteLn(g_Printer,"*************************************");
+        ProjectTotal:=0;
+        ProjectCount:=0;
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"Project "+Project.Name);
+        WriteLn(g_Printer,"Number "+Project.Number);
+        WriteLn(g_Printer,"Units of Measure "+UnitsString(Project.Units));
+
+        DelayPrint;
+        if Product.GetFirst =SysOk then 
+            while FindData=SysOk
+            loop      
+            
+                ProductTotal:=0;
+                ProductCount:=0;
+                WriteLn(g_Printer,"");
+                WriteLn(g_Printer,"Product "+Product.Name);
+                WriteLn(g_Printer,"Number "+Product.Number);
+                WriteLn(g_Printer,"");
+                
+                
+                if Trans.GetFirst=SysOk then  
+                    FindData:=SysOk; 
+                    while FindData=SysOk
+                    loop   
+                        if Date$(Trans.TimeDate)=Date$(ReportDate) and
+                            Trans.ProdName=Product.Name and
+                            Trans.ProjName =Project.Name then
+                            StrOut:="   "+IntegerToString(Trans.Ticket,0)+"    "+Time$(trans.timedate)+"  Truck#: "+Trans.TruckId;
+                            WriteLn(g_printer,StrOut); 
+                            ProjectCount:=ProjectCount+1;
+                            ProductCount:=ProductCount+1;
+                            if Project.Units=0 then 
+                                  ProjectTotal:=ProjectTotal+(Trans.PriGross-Trans.PriTare);
+                                  ProductTotal:=ProductTotal+(Trans.PriGross-Trans.PriTare);
+                                StrOut:="        G:"+RealToString(Trans.PriGross,7,0)+"  T:"+RealToString(Trans.PriTare,7,0)+"  N:"+RealToString((Trans.PriGross-Trans.PriTare),7,0);
+                            elsif Project.Units=1 then
+                                  ProjectTotal:=ProjectTotal+(Trans.SecGross-Trans.SecTare);
+                                  ProductTotal:=ProductTotal+(Trans.SecGross-Trans.SecTare);
+                                StrOut:="        G:"+RealToString(Trans.SecGross,5,2)+"  T:"+RealToString(Trans.SecTare,5,2)+"  N:"+RealToString((Trans.SecGross-Trans.SecTare),5,2);
+                            elsif Project.Units=2 then
+                                  ProjectTotal:=ProjectTotal+(Trans.TirGross-Trans.TirTare);
+                                  ProductTotal:=ProductTotal+(Trans.TirGross-Trans.TirTare);                            
+                                StrOut:="        G:"+RealToString(Trans.TirGross,5,2)+"  T:"+RealToString(Trans.TirTare,5,2)+"  N:"+RealToString((Trans.TirGross-Trans.TirTare),5,2);        
+                            end if;  
+                            WriteLn(g_printer,StrOut); 
+                            DelayPrint;                            
+                            
+                        end if;
+                        FindData:=Trans.GetNext;
+                        if FindData<>SysOk then 
+                            WriteLn(g_Printer,"");
+                            WriteLn(g_Printer,"_______________________________________");           
+                            if Project.Units=0 then  -- If Pounds remove decimal point
+                            
+                                WriteLn(g_Printer,"  Product Total Net: "+RealToString(ProductTotal,12,0));
+                            
+                            else
+                                
+                                WriteLn(g_Printer,"  Product Total Net: "+RealToString(ProductTotal,12,2));
+                            
+                            end if;    
+                            WriteLn(g_Printer,"  Number Of Loads:   "+RealToString(ProductCount,12,0));
+                            
+                        end if;
+                    end loop;                
+                end if;
+                FindData:=Product.GetNext;     
+            end loop;
+        end if;    
+        GrandTotal:=GrandTotal+ProjectTotal;
+        GrandCount:=GrandCount+ProjectCount;
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"_______________________________________");                      
+        WriteLn(g_Printer,"");
+        if Project.Units=0 then  -- If Pounds remove decimal
+            
+            WriteLn(g_Printer,"Project Total Net:   "+RealToString(ProjectTotal,12,0));
+            
+        else
+            
+            WriteLn(g_Printer,"Project Total Net:   "+RealToString(ProjectTotal,12,2));
+            
+        end if;
+        WriteLn(g_Printer,"Number Of Loads:   "+RealToString(ProjectCount,14,0));
+        WriteLn(g_Printer,"");
+        FindData:=Project.GetNext;
+        
+     end loop; 
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"_______________________________________");                      
+     WriteLn(g_Printer,"_______________________________________");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"Grand Total Net:     "+RealToString(GrandTotal,12,2));
+     WriteLn(g_Printer,"Total Loads:       "+RealToString(GrandCount,14,0));
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"End of report");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+     WriteLn(g_Printer,"");
+   end if;                                        
+   
+   MainScreen;
+   return;
+
+end;
+
+procedure PrintTicket(TransNum:integer);
+--Declaration Section
+Trans:TransDatabase;
+Project: ProjectDatabase;
+Setup : SetupDatabase;
+begin                 
+    Setup.GetFirst;
+    Trans.TransNum:= TransNum;
+    Trans.FindFirst(Trans_TransNum); 
+    Project.Name:=Trans.ProjName;
+    Project.FindFirst(Project_Name);
+    WriteLn(g_Printer,"Ticket #"+IntegerToString(Trans.TransNum,0));
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"Source ");
+    WriteLn(g_Printer,Setup.Source);
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,Time$(Trans.TimeDate)+" "+Date$(Trans.TimeDate));
+    WriteLn(g_Printer,"");         
+    WriteLn(g_Printer,"Customer "+Trans.Customer);
+    WriteLn(g_Printer,"");         
+    WriteLn(g_Printer,"Project Load# "+IntegerToString(Trans.Ticket,0));
+    WriteLn(g_Printer,"");         
+    WriteLn(g_Printer,"Project Name       ");
+    WriteLn(g_Printer,Trans.ProjName);
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"Project Number");
+    WriteLn(g_Printer,Trans.ProjNum);
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"Key ");
+    WriteLn(g_Printer,Trans.Key);
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"Bid Item Name");
+    WriteLn(g_Printer,Trans.ProdName);
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"Bid Item Number");
+    WriteLn(g_Printer,Trans.ProdNum);
+    WriteLn(g_Printer,"");                  
+    PrintProductTotals(Trans.TimeDate,Trans.ProjName,Trans.ProdName,Trans.TransNum,Project.Units);    
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"");
+    WriteLn(g_Printer,"      Truck Id "+Trans.TruckId);            
+    if Project.Units=0 then 
+       WriteLn(g_Printer,"          Gross: "+RealToString(Trans.PriGross,7,0)+" "+UnitsString(0));
+       WriteLn(g_Printer,"           Tare: "+RealToString(Trans.PriTare,7,0)+" "+UnitsString(0));
+       WriteLn(g_Printer,"            Net: "+RealToString((Trans.PriGross-Trans.PriTare),7,0)+" "+UnitsString(0));
+    elsif Project.Units=1 then
+       WriteLn(g_Printer,"          Gross: "+RealToString(Trans.SecGross,5,2)+" "+UnitsString(1));
+       WriteLn(g_Printer,"           Tare: "+RealToString(Trans.SecTare,5,2)+" "+UnitsString(1));
+       WriteLn(g_Printer,"            Net: "+RealToString((Trans.SecGross-Trans.SecTare),5,2)+" "+UnitsString(1));
+       SetUnits(Scale1,Secondary);
+    elsif Project.Units=2 then
+       WriteLn(g_Printer,"          Gross: "+RealToString(Trans.TirGross,5,2)+" "+UnitsString(2));
+       WriteLn(g_Printer,"           Tare: "+RealToString(Trans.TirTare,5,2)+" "+UnitsString(2));
+       WriteLn(g_Printer,"            Net: "+RealToString((Trans.TirGross-Trans.TirTare),5,2)+" "+UnitsString(2));
+
+       SetUnits(Scale1,Tertiary);
+    end if;
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"");
+        WriteLn(g_Printer,"");
+    
+    return;
+
+end;
+
+
+procedure DelayTicket;
+--Declaration Section
+Delay: integer;           
+DelayFinish : real;
+Finish : integer;
+begin                  
+     GetSPValue(6,DelayFinish);
+     Finish:=DelayFinish;
+     for Delay := 1 to Finish
+         loop 
+             Delay:=Delay ;
+         end loop ;                             
+
+    return;
+
+end;
+    
+
+procedure ReprintTicketsForProjectByDate(ReportDate:datetime;ProjName:string);
+--Declaration Section
+Trans :TransDatabase;  
+Project : ProjectDatabase;
+Product : ProductDatabase;   
+StrOut : string;
+ProductTotal : real;
+ProductCount : integer;
+
+ProjectTotal : real;
+ProjectCount : integer;
+
+GrandTotal : real :=0;
+GrandCount : integer :=0; 
+FindData : syscode;     
+Delay : integer;                  
+LastTicket : integer;
+begin           
+   SetLabelText(Lbl1S8,"Printing");
+   SetLabelText(Lbl2S8,"Report For");
+   SetLabelText(lbl3S8,Date$(ReportDate));
+   SetLabelText(Lbl4S8,""); 
+   SetSoftkeyText(2,"");
+   SetSoftkeyText(3,"");
+   SetSoftkeyText(4,"");
+   SetSoftkeyText(5,"");  
+       
+   Project.Sort(Project_Name);
+   Product.Sort(Product_Name);
+   FindData:=Project.GetFirst;
+   if Project.GetFirst= SysOk then
+     WriteLn(g_Printer,"Report For Date "+Date$(ReportDate));
+
+     DelayPrint;
+     while FindData=SysOk 
+     loop                             
+
+
+        DelayPrint;
+        if Product.GetFirst =SysOk then 
+            while FindData=SysOk
+            loop      
+                
+                
+                if Trans.GetFirst=SysOk then  
+                    FindData:=SysOk; 
+                    while FindData=SysOk
+                    loop   
+                        if Date$(Trans.TimeDate)=Date$(ReportDate) and
+                            Trans.ProdName=Product.Name and
+                            Trans.ProjName =Project.Name then
+                            LastTicket:=Trans.TransNum;
+                            PrintTicket(Trans.TransNum);    
+                            DelayTicket;
+                            Trans.GetFirst;
+                            while Trans.TransNum<>LastTicket
+                            loop                
+                              Trans.GetNext;
+                            end loop;        
+                        end if;  
+                        
+                        FindData:=Trans.GetNext;
+                    end loop;                
+                end if;
+                FindData:=Product.GetNext;     
+            end loop;
+        end if;    
+        FindData:=Project.GetNext;
+        end loop; 
+   end if;                                        
+   
+   MainScreen;
+    return;
+
+end;
+
+
+
+procedure ReprintTicketsByDate(ReportDate:datetime);
+--Declaration Section
+Trans :TransDatabase;        
+
+Project : ProjectDatabase;
+FindData : syscode;     
+
+begin           
+   SetSoftkeyText(2,"");
+   SetSoftkeyText(3,"");
+   SetSoftkeyText(4,"");
+   SetSoftkeyText(5,"");  
+
+   Project.Sort(Project_Name);
+   FindData:=Project.GetFirst;
+    if Project.GetFirst= SysOk then
+     while FindData=SysOk 
+     loop     
+        WriteLn(2,"Project.Name",Project.Name);                             
+        ReprintTicketsForProjectByDate(ReportDate,Project.Name);
+        delayprint;
+        FindData:=Project.GetNext;
+     end loop; 
+   end if;                                        
+   
+    MainScreen;
+    return;
+
+end;
+
+
+
+procedure DisplayTables;
+--Declaration Section
+Setup: SetupDatabase;
+
+begin
+       Setup.GetFirst;
+       ProgramLevel:=EditTables;
+       SelectScreen(8);
+       SetLabelText(Lbl1S8,"Table Setup");
+       SetLabelText(Lbl2S8,"");
+       SetLabelText(lbl3S8,"Select Table To Edit");
+       SetLabelText(Lbl4S8,"");
+       
+       
+       SetSoftkeyText(1,"Trucks");
+       SetSoftkeyText(2,"Customer");
+       SetSoftkeyText(3,"Product");
+       SetSoftkeyText(4,"Project");   
+       SetSoftkeyText(5,"Done"); 
+
+    return;
+
+end;
+
+
+procedure Ask(Prompt1:string;Prompt2:string;NewLevel:ProgramLevelType);
+--Declaration Section
+Setup: SetupDatabase;
+
+begin
+       SelectScreen(8);
+       SetLabelText(Lbl1S8,Prompt1);
+       SetLabelText(Lbl2S8,"");
+       SetLabelText(lbl3S8,Prompt2);
+       SetLabelText(Lbl4S8,"");
+       
+       
+       SetSoftkeyText(1,"Yes");
+       SetSoftkeyText(2,"");
+       SetSoftkeyText(3,"");
+       SetSoftkeyText(4,"");   
+       SetSoftkeyText(5,"No"); 
+       ProgramLevel:=NewLevel;
+    return;
+
+end;
+
+ 
+procedure DisplaySetup;
+--Declaration Section
+Setup: SetupDatabase;
+
+begin
+       Setup.GetFirst;
+       ProgramLevel:=SystemSetup;
+       SelectScreen(8);
+       SetLabelText(Lbl1S8,"System Setup");
+       SetLabelText(Lbl2S8,"");
+       SetLabelText(lbl3S8,"Transaction Number "+IntegerToString(Setup.TransNum,0));
+       SetLabelText(Lbl4S8,"Source ="+Setup.Source);
+       
+       ProgramLevel:=SystemSetup;
+       SetSoftkeyText(1,"Set Time");
+       SetSoftkeyText(2,"Set Date");
+       SetSoftkeyText(3,"Set Source");
+       SetSoftkeyText(4,"Transaction #");   
+       SetSoftkeyText(5,"Done"); 
+
+    return;
+
+end;
+
+
+
+
+
+ 
+ procedure DisplayReportsAndData;
+--Declaration Section
+Setup: SetupDatabase;
+
+begin
+       Setup.GetFirst;
+       ProgramLevel:=ReportDataSelection;
+       SelectScreen(8);
+       SetLabelText(Lbl1S8,"Select Report To Print");
+       SetLabelText(Lbl2S8,"Transaction Report Or");
+       SetLabelText(lbl3S8,"Select Data To Clear Database");
+       SetLabelText(Lbl4S8,"");
+       SetLabelText(Lbl5S8,"");
+       SetSoftkeyText(1,"Reprint Tickets");
+       SetSoftkeyText(2,"Reports");
+       SetSoftkeyText(3,"Data");
+       SetSoftkeyText(4,"Fix");
+       SetSoftkeyText(5,"Done");
+    return;
+
+end;
+
+procedure FixTicket;
+--Declaration Section
+Truck:TruckInDatabase; 
+Project:ProjectDatabase;
+Trans: TransDatabase;
+begin
+    Trans.TransNum:=g_TicketIndex;
+    if Trans.FindFirst(Trans_TransNum)=SysOk then   
+        ProgramLevel:=FixTransaction;
+        
+        g_IndexName:=Trans.TruckId;
+        SetWidgetVisibility(Lbl3S10,VOn);  
+        SetWidgetVisibility(Lbl5S10,VOn);
+        SetWidgetVisibility(Lbl6S10,VOn);
+        SetWidgetVisibility(Lbl8S10,VOn);
+        Project.Name:=Trans.ProjName;
+        Project.FindFirst(Project_Name);
+        if Project.Units=0 then
+            SetLabelText(Lbl6S10,RealToString(Trans.PriGross,7,0)+UnitsString(0));    
+            SetLabelText(Lbl7S10,RealToString(Trans.PriTare,7,0)+UnitsString(0));    
+            SetLabelText(Lbl8S10,RealToString((Trans.PriGross-Trans.PriTare),7,0)+UnitsString(0));    
+        elsif Project.Units=1 then
+            SetLabelText(Lbl6S10,RealToString(Trans.SecGross,5,2)+UnitsString(1));    
+            SetLabelText(Lbl7S10,RealToString(Trans.SecTare,5,2)+UnitsString(1));    
+            SetLabelText(Lbl8S10,RealToString((Trans.SecGross-Trans.SecTare),5,2)+UnitsString(1));    
+        else
+            SetLabelText(Lbl6S10,RealToString(Trans.TirGross,5,2)+UnitsString(2));    
+            SetLabelText(Lbl7S10,RealToString(Trans.TirTare,5,2)+UnitsString(2));    
+            SetLabelText(Lbl8S10,RealToString((Trans.TirGross-Trans.TirTare),5,2)+UnitsString(2));                                       
+        end if;    
+        SelectScreen(10);
+
+        SetLabelText(Lb1S10,"Fix Ticket");
+        SetLabelText(Lbl2S10,"Truck Id "+Trans.TruckId);  
+        SetLabelText(Lbl10S10,Trans.ProjName);
+        SetLabelText(Lbl12S10,Trans.ProdName); 
+        SetLabelText(Lbl14S10,Trans.Customer); 
+        SetSoftkeyText(1,"Fix Product");            
+        SetSoftkeyText(2,"Fix Project");
+        SetSoftkeyText(3,"Fix Truck# / Customer");
+        SetSoftkeyText(4,"Fix Gross / Tare");
+        SetSoftkeyText(5,"Done");    
+        ProgramLevel:=FixTransaction;                        
+    else
+        DisplayStatus("Cannot Find Ticket");  
+         DisplayReportsAndData;
+    end if;    
+    
+        
+        
+    return;
+
+end;
+
+     
+  procedure DisplayVersion; 
+  
+  begin
+   
+    DisplayStatus(g_csProgName + "  " + MakeVersionString);
+  
+  end;  
+
+
+
+procedure SendTransDataToPc;
+--Declaration Section
+Trans:TransDatabase;
+begin
+    if Trans.GetFirst<>SysOk then
+       WriteLn(3,"No Data");
+    end if;
+
+    return;
+
+end;
+
+
+
+procedure SendTruckDataToPc;
+--Declaration Section
+Truck:TruckInDatabase;
+begin
+    if truck.GetFirst<>SysOk then
+       WriteLn(3,"No Data");
+    end if;
+       
+    return;
+
+end;
+
+
+procedure DisplayData;
+--Declaration Section
+
+begin
+      ProgramLevel:=DataScreen;
+      SelectScreen(8);
+      SetLabelText(Lbl1S8,"Data");
+      SetLabelText(Lbl2S8,"");
+      SetLabelText(lbl3S8,"Select Option");
+      SetLabelText(Lbl4S8,"");
+      
+      SetSoftkeyText(2,"Truck Data");
+      SetSoftkeyText(3,"");
+      SetSoftkeyText(4,"Transactions");
+      SetSoftkeyText(5,"Cancel");
+  
+    return;
+
+end;
+
+procedure DisplayTruckData;
+--Declaration Section
+
+begin
+      ProgramLevel:=TruckDataScreen;
+      SelectScreen(8);
+      SetLabelText(Lbl1S8,"Truck");
+      SetLabelText(Lbl2S8,"Data");
+      SetLabelText(lbl3S8,"Select Option");
+      SetLabelText(Lbl4S8,"");
+      
+      SetSoftkeyText(2,"Clear");
+      SetSoftkeyText(3,"");
+      SetSoftkeyText(4,"");
+      SetSoftkeyText(5,"Cancel");
+  
+
+    return;
+
+end;  
+
+procedure DisplayTransactionData;
+--Declaration Section
+
+begin
+      ProgramLevel:=TransDataScreen;
+      SelectScreen(8);
+      SetLabelText(Lbl1S8,"Transaction");
+      SetLabelText(Lbl2S8,"Data");
+      SetLabelText(lbl3S8,"Select Option");
+      SetLabelText(Lbl4S8,"");
+      
+      SetSoftkeyText(2,"Clear");
+      SetSoftkeyText(3,"");
+      SetSoftkeyText(4,"");
+      SetSoftkeyText(5,"Cancel");
+  
+
+    return;
+
+end;
+
+  
+procedure DisplayReports;
+--Declaration Section
+
+begin
+    ProgramLevel:=ReportScreen;
+    SelectScreen(6);
+    SetLabelText(Lbl1S6,"Reports");
+    SetLabelText(Lbl2S6,"Select Report Type Or");
+    SetLabelText(Lbl3S6,"Press Enter For");
+    SetLabelText(Lbl4S6,"Todays Report Or");
+    SetLabelText(Lbl5S6,"Key In Report Date");
+    SetLabelText(Lbl6S6,"MM.DD.YY then Press Enter");
+    SetLabelText(Lbl7S6,"");
+    SetSoftkeyText(2,"Report By Project");
+    SetSoftkeyText(3,"Report By Customer");
+    SetSoftkeyText(4,"Report By Product");
+    SetSoftkeyText(5,"Cancel");
+    return;
+
+end;
+
+   
+
+
+procedure DisplayProduct;
+--Declaration Section
+Product: ProductDatabase;
+begin  
+    ProgramLevel:=EditProductScreen;
+    Product.Name:= g_IndexName;
+    Product.FindFirst(Product_Name);
+    SelectScreen(7);    
+    SetLabelText(lbl3S7,Product.Name);
+    SetLabelText(lbl5S7,Product.Number);
+    SetSoftkeyText(1," ");
+    SetSoftkeyText(2,"Edit Name");
+    SetSoftkeyText(3,"Edit Number");
+    SetSoftkeyText(4," ");
+    SetSoftkeyText(5,"Done");
+    DisplayStatus( "");
+    
+    return;
+
+end;
+
+     
+procedure DisplayProject;
+--Declaration Section
+Project: ProjectDatabase;
+begin  
+    
+    ProgramLevel:=EditProjectScreen;
+    Project.Name:=g_IndexName;
+    Project.FindFirst(Project_Name);
+    SelectScreen(5);    
+    SetLabelText(lbl7S5,"Ticket Number "+IntegerToString(project.ticket,0));
+    SetLabelText(lbl6S5,"Unit of Measure "+UnitsString(Project.Units));
+    SetLabelText(lbl3S5,Project.Name);
+    SetLabelText(lbl5S5,Project.Number);
+    SetLabelText(lbl9S5,Project.Key);
+    SetLabelText(lbl11S5,"");
+    SetSoftkeyText(1,"Edit Units");
+    SetSoftkeyText(2,"Edit Project");
+    SetSoftkeyText(3,"Edit Key");
+    SetSoftkeyText(4,"Edit Ticket");
+    SetSoftkeyText(5,"Done");
+    
+    
+    return;
+
+end;
+
+  
+  
+function FindProject(Name:string) : SysCode;
+--Declaration Section
+Project : ProjectDatabase;
+Result: SysCode;
+begin
+    Project.Name:=Name;
+    Result:= Project.FindFirst(Project_Name);
+    
+    return(Result);
+
+end;    
+
+
+
+
+
+procedure DisplayTruck;
+--Declaration Section
+Truck:TruckInDatabase; 
+Project:ProjectDatabase;
+
+begin  
+    g_IndexName:=g_TruckId;
+    SetWidgetVisibility(Lbl3S10,VOff);  
+    SetWidgetVisibility(Lbl5S10,VOff);
+    SetWidgetVisibility(Lbl6S10,VOff);
+    SetWidgetVisibility(Lbl8S10,VOff);
+
+    Truck.Name:=g_IndexName;
+    Truck.FindFirst(TruckIn_Name);
+    SelectScreen(10);
+    SetLabelText(Lb1S10,"Edit Truck");
+    SetLabelText(Lbl2S10,"Truck Id "+Truck.name);  
+    SetLabelText(Lbl10S10,Truck.Project);
+    SetLabelText(Lbl12S10,Truck.Product); 
+    SetLabelText(Lbl14S10,Truck.Customer); 
+    SetSoftkeyText(1,"Set Product");            
+    SetSoftkeyText(2,"Set Project");
+    SetSoftkeyText(3,"Set Customer");
+    SetSoftkeyText(5,"Done");    
+    ProgramLevel:=DisplayTruckInfo;                        
+    if Truck.Project="" then   
+       SetLabelText(Lbl13S10,"Set Project to display Tare");
+       SetWidgetVisibility(Lbl7S10,VOff);  
+       SetWidgetVisibility(Lbl4S10,VOff);  
+       SetSoftkeyText(4,"");
+    else
+       Project.Name:=Truck.Project;
+       Project.FindFirst(Project_Name);
+       if Project.Units=0 then
+         SetLabelText(Lbl7S10,RealToString(Truck.PriTare,0,0)+" "+UnitsString(Project.Units));
+       elsif Project.units=1 then
+         SetLabelText(Lbl7S10,RealToString(Truck.secTare,0,2)+" "+UnitsString(Project.Units));
+       elsif Project.Units=2 then
+         SetLabelText(Lbl7S10,RealToString(Truck.TirTare,0,2)+" "+UnitsString(Project.Units));
+       end if;    
+       SetLabelText(Lbl13S10," ");
+       SetWidgetVisibility(Lbl7S10,VOn);  
+       SetWidgetVisibility(Lbl4S10,VOn);
+       SetSoftkeyText(4,"Change Tare");
+    end if;    
+    
+        
+        
+    return;
+
+end;
+
+
+procedure SelectCustomer(Index:integer);
+--Declaration Section
+Customer :  CustomerDatabase;   
+RecordString : StringArray; 
+LabelString : StringArray;    
+StartCount : integer;
+EndCount : integer; 
+I : integer;   
+LabelCount : integer:=1;
+begin        
+    g_RecordCount:=0;                          
+    --Reset the string Array       
+    for I := 1 to 20
+    loop 
+       RecordString[I]:="";
+       LabelString[I]:="";  
+    end loop; 
+    
+    -- Sort the Database
+    Customer.Sort(Customer_Name);
+    
+    -- Get the record count    
+    if Customer.GetFirst=SysOk then
+      g_RecordCount:=1;
+      RecordString[g_RecordCount]:=Customer.Name;
+        while Customer.GetNext =SysOk
+        loop 
+            g_RecordCount:=g_RecordCount+1;
+            RecordString[g_RecordCount]:=Customer.Name;
+        end loop ;    
+    end if;
+    
+    if g_RecordCount>0 then
+        if index>g_RecordCount then
+              index:=g_RecordCount;    
+        elsif Index<=0 then
+            Index:=1;
+        end if;    
+        
+         for I := 1 to 8
+        
+        loop
+              
+            if ((Index-4)+I)<=0 or (Index-4+I)>20 then
+                LabelString[I]:="";
+            else                   
+            
+               LabelString[I]:=RecordString[(Index-4)+I]; 
+            end if;         
+                                
+        end loop ; 
+
+        SelectScreen(4);
+        if ProgramLevel=SelectCustomerToEdit then
+            SetLabelText(Lbl1S4,"Customer List");
+        else
+            SetLabelText(Lbl1S4,"Select Customer then Press Enter");
+        end if;    
+        SetLabelText(Lbl2S4,LabelString[1]);
+        SetLabelText(Lbl3S4,LabelString[2]);   
+        SetLabelText(Lbl4S4,LabelString[3]);   
+        SetLabelText(Lbl5S4,LabelString[4]);   
+        SetLabelText(Lbl6S4,LabelString[5]);
+        SetLabelText(Lbl7S4,LabelString[6]);      
+        SetLabelText(Lbl8S4,LabelString[7]);      
+        SetLabelText(Lbl9S4,LabelString[8]);  
+        g_IndexName:=LabelString[4]; 
+        g_Index:=Index;            
+        if ProgramLevel=DisplayTruckInfoCustomer or
+            ProgramLevel=SelectCustomerReport or
+            ProgramLevel=FixCustomer  then  
+            SetSoftkeyText(1,"");
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+        else    
+            SetSoftkeyText(1,"Delete");
+            SetSoftkeyText(2,"");            
+            if g_RecordCount<20 then
+                SetSoftkeyText(3,"Add");
+            else
+                SetSoftkeyText(3,"");
+            end if;    
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+       end if; 
+    else 
+        if ProgramLevel=DisplayTruckInfoCustomer or
+           ProgramLevel=FixCustomer then 
+            SelectScreen(8);
+            SetLabelText(Lbl1S8,"");
+            SetLabelText(Lbl2S8,"No Customers Loaded");  
+            SetLabelText(Lbl3S8,"");
+            SetLabelText(Lbl4S8,"");
+            SetLabelText(Lbl5S8,""); 
+            SetSoftkeyText(1,"");
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+        else
+            SelectScreen(8);
+            SetLabelText(Lbl1S8,"");
+            SetLabelText(Lbl2S8,"No Customers Loaded");  
+            SetLabelText(Lbl3S8,"Select Add Customer");
+            SetLabelText(Lbl4S8,"To Create A New Customer");
+            SetLabelText(Lbl5S8,"");
+            SetSoftkeyText(1,"");
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"Add");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+        end if;    
+    end if; 
+    return;
+
+end;
+
+
+ 
+procedure SelectProject(Index:integer);
+--Declaration Section
+Project :  ProjectDatabase;   
+RecordString : StringArray; 
+LabelString : StringArray;    
+StartCount : integer;
+EndCount : integer; 
+I : integer;   
+LabelCount : integer:=1;
+begin        
+    g_RecordCount:=0;                          
+    --Reset the string Array       
+    for I := 1 to 20
+    loop 
+       RecordString[I]:="";
+       LabelString[I]:="";  
+    end loop; 
+    
+    -- Sort the Database
+    Project.Sort(Project_Name);
+    
+    -- Get the record count    
+    if Project.GetFirst=SysOk then
+      g_RecordCount:=1;
+      RecordString[g_RecordCount]:=Project.Name;
+        while project.GetNext =SysOk
+        loop 
+            g_RecordCount:=g_RecordCount+1;
+            RecordString[g_RecordCount]:=Project.Name;
+        end loop ;    
+    end if;
+    
+    if g_RecordCount>0 then
+        if index>g_RecordCount then
+              index:=g_RecordCount;    
+        elsif Index<=0 then
+            Index:=1;
+        end if;    
+        
+        for I := 1 to 8
+        loop
+              
+            if ((Index-4)+I)<=0 or (Index-4+I)>20 then
+                LabelString[I]:="";
+            else                   
+            
+               LabelString[I]:=RecordString[(Index-4)+I]; 
+            end if;         
+                                
+        end loop ; 
+
+        SelectScreen(4);
+        SetLabelText(Lbl1S4,"Select Project then Press Enter");
+        SetLabelText(Lbl2S4,LabelString[1]);
+        SetLabelText(Lbl3S4,LabelString[2]);   
+        SetLabelText(Lbl4S4,LabelString[3]);   
+        SetLabelText(Lbl5S4,LabelString[4]);   
+        SetLabelText(Lbl6S4,LabelString[5]);
+        SetLabelText(Lbl7S4,LabelString[6]);      
+        SetLabelText(Lbl8S4,LabelString[7]);      
+        SetLabelText(Lbl9S4,LabelString[8]);  
+        g_IndexName:=LabelString[4]; -- Sets variable to the selected string 
+        if ProgramLevel=DisplayTruckInfoProject or
+           ProgramLevel=SelectProjectReport or
+           ProgramLevel=FixProject  then 
+            SetSoftkeyText(1,""); 
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Cancel");
+         else           
+            SetSoftkeyText(1,"Delete");
+            SetSoftkeyText(2,"");            
+            if g_RecordCount<20 then
+                SetSoftkeyText(3,"Add");
+            else
+                SetSoftkeyText(3,"");
+            end if;    
+
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+         end if;   
+         g_Index:=Index;            
+
+    else        
+        g_IndexName:="";
+        g_Index:=0;  
+    
+        if ProgramLevel=DisplayTruckInfoProject or
+            ProgramLevel=FixProject  then  
+            SelectScreen(8);
+            SetLabelText(Lbl1S8,"");
+            SetLabelText(Lbl2S8,"No Projects Loaded");  
+            SetLabelText(Lbl3S8,"");
+            SetLabelText(Lbl4S8,"");
+            SetLabelText(Lbl5S8,""); 
+            SetSoftkeyText(1,"");
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+        else
+            SelectScreen(8);
+            SetLabelText(Lbl1S8,"");
+            SetLabelText(Lbl2S8,"No Projects Loaded");  
+            SetLabelText(Lbl3S8,"Select Add Project");
+            SetLabelText(Lbl4S8,"To Create A New Project");
+            SetLabelText(Lbl5S8,"");
+            SetSoftkeyText(1,"");
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"Add");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+            ProgramLevel:=AddNewProject;   
+        end if;    
+    end if;
+    --WriteLn(2,"Index="+IntegerToString(g_Index,2));
+    --WriteLn(2,"Name= "+g_IndexName); 
+    return;
+    
+end;
+
+
+
+
+procedure SelectProduct(Index:integer);
+--Declaration Section
+Product :  ProductDatabase;   
+RecordString : StringArray; 
+LabelString : StringArray;    
+
+StartCount : integer;
+EndCount : integer; 
+I : integer;   
+LabelCount : integer:=1;
+begin     
+    g_RecordCount:=0;                             
+    --Reset the string Array       
+    for I := 1 to 20
+    loop 
+       RecordString[I]:="";
+       LabelString[I]:="";  
+    end loop; 
+    
+    -- Sort the Database
+    Product.Sort(Product_Name );
+    
+    -- Get the record count    
+    if Product.GetFirst=SysOk then
+      g_RecordCount:=1;
+      RecordString[g_RecordCount]:=Product.Name;
+        while product.GetNext =SysOk
+        loop 
+            g_RecordCount:=g_RecordCount+1;
+            RecordString[g_RecordCount]:=Product.Name;
+        end loop ;    
+    end if;
+    
+    if g_RecordCount>0 then
+        if index>g_RecordCount then
+              index:=g_RecordCount;    
+        elsif Index<=0 then
+            Index:=1;
+        end if;    
+        
+         for I := 1 to 8
+        
+        loop
+              
+            if ((Index-4)+I)<=0 or (Index-4+I)>20 then
+                LabelString[I]:="";
+            else                   
+            
+               LabelString[I]:=RecordString[(Index-4)+I]; 
+            end if;         
+                                
+        end loop ; 
+
+        SelectScreen(4);
+        SetLabelText(Lbl1S4,"Select Product then Press Enter");
+        SetLabelText(Lbl2S4,LabelString[1]);
+        SetLabelText(Lbl3S4,LabelString[2]);   
+        SetLabelText(Lbl4S4,LabelString[3]);   
+        SetLabelText(Lbl5S4,LabelString[4]);   
+        SetLabelText(Lbl6S4,LabelString[5]);
+        SetLabelText(Lbl7S4,LabelString[6]);      
+        SetLabelText(Lbl8S4,LabelString[7]);      
+        SetLabelText(Lbl9S4,LabelString[8]);  
+        g_IndexName:=LabelString[4]; 
+        g_Index:=Index;            
+        if ProgramLevel=DisplayTruckInfoProduct or
+           ProgramLevel=SelectProductReport or
+           ProgramLevel=FixProduct then 
+            SetSoftkeyText(1,"");
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+        else    
+            SetSoftkeyText(1,"Delete"); 
+            SetSoftkeyText(2,"");
+            if g_RecordCount<20 then
+                SetSoftkeyText(3,"Add");
+            else
+                SetSoftkeyText(3,"");
+            end if;    
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+       end if; 
+    else    
+        g_IndexName:="";
+        g_Index:=0;  
+        if ProgramLevel=DisplayTruckInfoProduct or 
+           ProgramLevel=FixProduct then   
+            SelectScreen(8);
+            SetLabelText(Lbl1S8,"");
+            SetLabelText(Lbl2S8,"No Products Loaded");  
+            SetLabelText(Lbl3S8,"");
+            SetLabelText(Lbl4S8,"");
+            SetLabelText(Lbl5S8,""); 
+            SetSoftkeyText(1,"");
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+        else
+            SelectScreen(8);
+            SetLabelText(Lbl1S8,"");
+            SetLabelText(Lbl2S8,"No Products Loaded");  
+            SetLabelText(Lbl3S8,"Select Add Product");
+            SetLabelText(Lbl4S8,"To Create A New Product");
+            SetLabelText(Lbl5S8,"");
+            SetSoftkeyText(1,"");
+            SetSoftkeyText(2,"");
+            SetSoftkeyText(3,"Add");
+            SetSoftkeyText(4,"");
+            SetSoftkeyText(5,"Done");
+            ProgramLevel:=AddNewProduct;   
+        end if;    
+    end if; 
+    return;
+
+end;
+
+procedure SelectTruck(Index:integer);
+--Declaration Section
+Truck :  TruckInDatabase;   
+RecordString : StringArray; 
+LabelString : StringArray;    
+
+StartCount : integer;
+EndCount : integer; 
+I : integer;   
+LabelCount : integer:=1;
+begin       
+    
+    DisableHandler(Numerickeypressed);
+
+    g_RecordCount:=0;                             
+    --Reset the string Array       
+    for I := 1 to 200
+    loop 
+       RecordString[I]:="";
+       if I<21 then 
+        LabelString[I]:="";  
+       end if; 
+    end loop; 
+    
+    -- Sort the Database
+    Truck.Sort(TruckIn_Name );
+    
+    -- Get the record count    
+    if Truck.GetFirst=SysOk then
+      g_RecordCount:=1;
+      RecordString[g_RecordCount]:=Truck.Name;
+        while Truck.GetNext =SysOk
+        loop 
+            g_RecordCount:=g_RecordCount+1;
+            RecordString[g_RecordCount]:=Truck.Name;
+        end loop ;    
+    end if;
+    
+    if g_RecordCount>0 then
+        if index>g_RecordCount then
+              index:=g_RecordCount;    
+        elsif Index<=0 then
+            Index:=1;
+        end if;    
+        
+         for I := 1 to 8
+        
+        loop
+              
+            if ((Index-4)+I)<=0 or (Index-4+I)>20 then
+                LabelString[I]:="";
+            else                   
+            
+               LabelString[I]:=RecordString[(Index-4)+I]; 
+            end if;         
+                                
+        end loop ; 
+
+        SelectScreen(4);
+        SetLabelText(Lbl1S4,"Select Truck then Press Enter");
+        SetLabelText(Lbl2S4,LabelString[1]);
+        SetLabelText(Lbl3S4,LabelString[2]);   
+        SetLabelText(Lbl4S4,LabelString[3]);   
+        SetLabelText(Lbl5S4,LabelString[4]);   
+        SetLabelText(Lbl6S4,LabelString[5]);
+        SetLabelText(Lbl7S4,LabelString[6]);      
+        SetLabelText(Lbl8S4,LabelString[7]);      
+        SetLabelText(Lbl9S4,LabelString[8]);  
+        g_IndexName:=LabelString[4]; 
+        g_Index:=Index;        
+        SetSoftkeyText(1,"");
+        SetSoftkeyText(2,"Add");
+        SetSoftkeyText(3,"Delete");
+        SetSoftkeyText(4,"");
+        SetSoftkeyText(5,"Cancel");        
+        
+          
+
+    else      
+        g_IndexName:="";
+        g_Index:=0;  
+    
+        SelectScreen(8);
+        SetLabelText(Lbl1S8,"");
+        SetLabelText(Lbl2S8,"No Trucks Loaded");  
+        SetLabelText(Lbl3S8,"Select Add Truck");
+        SetLabelText(Lbl4S8,"To Create A New Truck");
+        SetLabelText(Lbl5S8,"");
+        SetSoftkeyText(1,"");
+        SetSoftkeyText(2,"Add");
+        SetSoftkeyText(3,"");
+        SetSoftkeyText(4,"");
+        SetSoftkeyText(5,"Done");
+ 
+    end if; 
+    return;
+
+end;
+
+
+
+procedure DeleteProject;
+--Declaration Section
+ Project:ProjectDatabase;
+ I : integer :=1;
+begin 
+    project.Sort(Project_Name);
+    project.GetFirst;
+   
+    while I<>g_Index
+    loop 
+
+        I:=I+1;
+        project.GetNext;
+    end loop ;
+    project.Delete;
+    selectProject(g_Index-1);
+    DisplayStatus("Project Deleted");
+
+    return;
+
+end;         
+
+function DefaultProject : string;
+--Declaration Section
+Project:ProjectDatabase;           
+DFP : string;
+begin
+    if Project.GetFirst<>SysOk then
+        DFP:="";
+    else
+       DFP:=Project.Name;
+       if Project.GetNext=SysOk then
+         DFP:="";  
+       end if;
+    end if;    
+    return(DFP);
+
+end;
+
+function DefaultProduct : string;
+--Declaration Section
+Product:ProductDatabase;           
+DFP : string;
+begin
+    if Product.GetFirst<>SysOk then
+        DFP:="";
+    else
+       DFP:=Product.Name;
+       if Product.GetNext=SysOk then
+         DFP:="";  
+       end if;
+    end if;    
+    return(DFP);
+
+end;
+
+function DefaultCustomer : string;
+--Declaration Section
+Customer:CustomerDatabase;           
+DFP : string;
+begin
+    if Customer.GetFirst<>SysOk then
+        DFP:="";
+    else
+       DFP:=Customer.Name;
+       if Customer.GetNext=SysOk then
+         DFP:="";  
+       end if;
+    end if;    
+    return(DFP);
+
+end;
+
+
+
+procedure AddTruck(Name:string);
+--Declaration Section    
+Trucks:TruckInDatabase;
+
+Dt:datetime;
+
+
+begin                                
+
+       DT:=SystemTime;
+       Trucks.GetFirst; 
+       Trucks.Customer:=DefaultCustomer;       
+       Trucks.Name:=Name; 
+       Trucks.Project:=DefaultProject;
+       Trucks.Product:=DefaultProduct;
+       Trucks.PriTare:=0;
+       Trucks.SecTare:=0;
+       Trucks.TirTare:=0;
+       Trucks.Add;
+    return;
+
+end;
+
+procedure DeleteCustomer;
+--Declaration Section
+ Customer:CustomerDatabase;
+ I : integer :=1;
+begin 
+    Customer.Sort(Customer_Name);
+    Customer.GetFirst;
+   
+    while I<>g_Index
+    loop 
+        I:=I+1;
+        Customer.GetNext;
+    end loop ;
+    Customer.Delete;
+    selectCustomer(g_Index-1);
+    DisplayStatus("Customer Deleted");
+
+    return;
+
+end;
+
+
+
+procedure DeleteTruck;
+--Declaration Section
+ Truck:TruckInDatabase;
+ I : integer :=1;
+begin 
+    Truck.Sort(TruckIn_Name);
+    Truck.GetFirst;
+   
+    while I<>g_Index
+    loop 
+        I:=I+1;
+        Truck.GetNext;
+    end loop ;
+    Truck.Delete;
+    selectTruck(g_Index-1);
+    DisplayStatus("Truck Deleted");
+
+    return;
+
+end;
+
+
+procedure DeleteProduct;
+--Declaration Section
+ Product:ProductDatabase;
+ I : integer :=1;
+begin 
+    product.Sort(Product_Name);
+    product.GetFirst;
+   
+    while I<>g_Index
+    loop 
+
+        I:=I+1;
+        product.GetNext;
+    end loop ;
+    product.Delete;
+    selectProduct(g_Index-1);
+    DisplayStatus("Product Deleted");
+
+    return;
+
+end;
+
+
+ 
+ 
+
+
+
+procedure StoreTareInfo;
+--Declaration Section
+PriWt : real;
+SecWt : real;
+TirWt : real;  
+dispWt : string;
+Truck :TruckInDatabase; 
+Project : ProjectDatabase;
+Motion : integer;
+begin       
+    
+    InMotion(Scale1,Motion);
+    if Motion<>0 then
+      DisplayStatus("Motion On Scale");
+      StartTimer(2);
+    else   
+        StopTimer(2);
+        DisplayStatus("");
+        if GetGross(scale1,Primary,priWt)=SysOk and
+            GetGross(scale1,Secondary,SecWt)=SysOk and
+            GetGross(scale1,Tertiary,TirWt)=SysOk then 
+                PriWt:=GetCombined(Primary);
+                
+                SecWt:=GetCombined(Secondary);   
+                
+                TirWt:=GetCombined(Tertiary);     
+                
+                
+                 Truck.Name:=g_TruckId;
+                 Truck.FindFirst(TruckIn_Name);         
+                 Project.Name:=Truck.Project;
+                 Project.FindFirst(Product_Name);
+                 if Project.Name<>"" then
+                     if Project.Units=0 then
+                         DispWt:=RealToString(PriWt,0,0)+" "+UnitsString(0);
+                         SetUnits(Scale1,Primary);
+                     elsif Project.Units=1 then
+                         DispWt:=RealToString(SecWt,0,2)+" "+UnitsString(1);
+                         SetUnits(Scale1,Secondary);
+                     elsif Project.Units=2 then
+                         DispWt:=RealToString(TirWt,0,2)+" "+UnitsString(2);
+                         SetUnits(Scale1,Tertiary);
+                     end if;
+                else
+                    DispWt:=RealToString(SecWt,0,2)+" "+UnitsString(1);
+                    SetUnits(Scale1,Secondary);
+                end if;    
+                if PriWt<2000 then 
+                    DisplayStatus("Tare Weight Too Low"); 
+                elsif PriWt>120000 then 
+                    DisplayStatus("Tare Weight Too High");    
+                elsif PriWt>46000 and ProgramLevel<>ReCheckTare then
+                   Ask("Tare Weight Greater Than 23 Tons","Store Truck??",ReCheckTare);    
+                else 
+                    SelectScreen(9);
+                    Truck.Name:=g_TruckId;
+                    Truck.FindFirst(TruckIn_Name);
+                    Truck.PriTare:=PriWt;
+                    Truck.SecTare:=SecWt;
+                    Truck.TirTare:=TirWt;
+                    Truck.TimeDate:=SystemTime;
+                    Truck.Update;
+                    SetLabelText(Lbl1S9,"Tare Stored"); 
+                    SetLabelText(Lbl2S9,"Truck # "+Truck.Name);
+                    SetLabelText(Lbl3S9,"Tare Weight= "+DispWt);
+                    SetLabelText(Lbl4S9,"");
+                    SetSoftkeyText(1,"");              
+                    SetSoftkeyText(2,"");
+                    SetSoftkeyText(3,"");
+                    SetSoftkeyText(4,"");
+                    SetSoftkeyText(5,"Close Screen");
+                    DisplayStatus("");
+                    g_ResetTarget:=PriWt;   
+                    ProgramLevel:=TareStored;
+                end if;     
+        else
+            DisplayStatus("Invalid Weight");
+        end if;     
+    end if;    
+    return;                                       
+    
+
+end;
+
+
+procedure StorePrintInfo;
+--Declaration Section
+PriWt : real;
+SecWt : real;
+TirWt : real;  
+dispWt : string;
+Truck :TruckInDatabase; 
+Project : ProjectDatabase;
+Product:ProductDatabase;
+Trans :  TransDatabase; 
+PriTare : real;
+SecTare : real;
+TirTare : real;
+
+Setup:SetupDatabase;
+g:string;
+T:string;
+N:string;  
+Motion : integer;
+begin  
+    InMotion(Scale1,Motion);
+    if Motion<>0 then
+      DisplayStatus("Motion On Scale");
+      StartTimer(2);
+    else
+        StopTimer(2);
+        DisplayStatus("");
+        if GetGross(scale1,Primary,PriWt)=SysOk and
+            GetGross(scale1,Secondary,SecWt)=SysOk and
+            GetGross(scale1,Tertiary,TirWt)=SysOk then     
+                PriWt:=GetCombined(Primary);
+                SecWt:=GetCombined(Secondary);
+                TirWt:=GetCombined(Tertiary);
+
+                if PriWt>120000 then 
+                    DisplayStatus("Weight Too High");    
+                elsif PriWt<44000 and ProgramLevel<>ReCheckPrint then
+                   Ask("Weight Less Than 10 Tons","Print Ticket??",ReCheckPrint);    
+                else 
+                    SelectScreen(9); 
+                    if Setup.GetFirst<>SysOk then
+                        Setup.TransNum:=0;
+                        Setup.Add;
+                    end if;
+                    Setup.TransNum:=Setup.TransNum+1;
+                    Setup.Update;   
+                    Truck.Name:=g_TruckId;
+                    Truck.FindFirst(TruckIn_Name);
+                                        
+    
+                    PriTare:=Truck.PriTare;
+                    SecTare:=Truck.SecTare;
+                    TirTare:=Truck.TirTare;
+                    if PriTare>PriWt then
+                        PriTare:=PriWt;
+                        SecTare:=SecWt;
+                        TirTare:=TirWt;
+                        PriWt:=Truck.PriTare;    
+                        SecWt:=Truck.SecTare;
+                        TirWt:=Truck.TirTare;
+                        Truck.PriTare:=PriTare;
+                        Truck.SecTare:=SecTare;
+                        Truck.TirTare:=TirTare; 
+                        Truck.TimeDate:=SystemTime;
+                        Truck.Update;
+                    end if;   
+            
+                    Project.Name:=Truck.Project;
+                    Project.FindFirst(Product_Name);
+                    Project.Ticket:=Project.Ticket+1;
+                    Project.Update;
+                    Trans.transNum:=Setup.TransNum;
+                    Trans.Ticket:=Project.Ticket;  
+                    Trans.TimeDate:=SystemTime;
+                    Trans.TruckId:=Truck.Name;
+                    Trans.Customer:=Truck.Customer;
+                    Trans.ProdName:=Truck.Product;
+                    Product.Name:=Truck.Product;
+                    Product.FindFirst(Product_Name);
+                    Trans.ProdNum:=Product.Number;
+                    Trans.ProjName:=Truck.Project;
+                    Project.Name:=Truck.Project;
+                    Project.FindFirst(Project_Name);
+                    Trans.ProjNum:=Project.Number;
+                    Trans.Key:=Project.Key;
+                    Trans.PriGross:=PriWt;
+                    Trans.SecGross:=SecWt;
+                    Trans.TirGross:=TirWt;
+                    Trans.PriTare:=PriTare;
+                    Trans.SecTare:=SecTare;
+                    Trans.TirTare:=TirTare;
+                    Trans.Source:=Setup.Source;
+                    Trans.Add;
+                    
+                    if Project.Units=0 then 
+            
+                        G:=RealToString(Trans.PriGross,0,0)+" "+UnitsString(0);
+                        T:=RealToString(Trans.PriTare,0,0)+" "+UnitsString(0);
+                        N:=RealToString((Trans.PriGross-Trans.PriTare),0,0)+" "+UnitsString(0);
+                        SetUnits(Scale1,Primary);
+                    elsif Project.Units=1 then
+                        G:=RealToString(Trans.SecGross,5,2)+" "+UnitsString(1);
+                        T:=RealToString(Trans.SecTare,5,2)+" "+UnitsString(1);
+                        N:=RealToString((Trans.SecGross-Trans.SecTare),5,2)+" "+UnitsString(1);
+                        SetUnits(Scale1,Secondary);
+                    elsif Project.Units=2 then
+                        G:=RealToString(Trans.TirGross,5,2)+" "+UnitsString(2);
+                        T:=RealToString(Trans.TirTare,5,2)+" "+UnitsString(2);
+                        N:=RealToString((Trans.TirGross-Trans.TirTare),5,2)+" "+UnitsString(2);
+                        SetUnits(Scale1,Tertiary);
+                    end if;
+                    SetLabelText(Lbl1S9,"Truck "+Trans.TruckId+" Stored"); 
+        
+                    SetLabelText(Lbl2S9,"              Gross "+G);
+                    SetLabelText(Lbl3S9,"              Tare    "+T);
+                    SetLabelText(Lbl4S9,"              Net      "+N);
+                    DisplayStatus(""); 
+                    SetSoftkeyText(1,"");
+                    SetSoftkeyText(2,"");
+                    SetSoftkeyText(3,"");
+                    SetSoftkeyText(4,"");
+                    SetSoftkeyText(5,"Close Screen");
+                
+                    g_ResetTarget:=PriWt;   
+                    ProgramLevel:=PrintStored;
+                    g_CurrentTicket:=Trans.TransNum; 
+                    PrintTicket(Trans.TransNum);
+                end if;
+         end if;                
+    end if;     
+    return;
+
+end;
+
+
+
+  -- End of functions and procedures.
+  ----------------------------------------------------------------------------
+
+
+  ----------------------------------------------------------------------------
+  -- Begin event handler definitions here. 
+handler Unitskeypressed;
+--Declaration Section
+Project:ProjectDatabase;
+Ut: units;
+begin     
+   
+   if ProgramLevel=MainLevel then
+     GetUnits(Scale1,Ut);
+     if Ut=Primary then
+        Ut:=Secondary;
+     elsif Ut=Secondary then
+        Ut:=Tertiary;
+     elsif Ut=Tertiary then
+        Ut:=Primary;
+     end if;
+     SetUnits(Scale1,Ut);      
+ 
+        
+
+    end if;  
+    return;
+
+end;
+
+handler User1Keypressed;  
+Trucks :TruckInDatabase; 
+--Declaration Section
+begin
+    if ProgramLevel=MainLevel then 
+       DisplaySetup; 
+-- Set time       
+    elsif ProgramLevel=SystemSetup then
+       ProgramLevel:=EditTime;
+       DisableHandler(Numerickeypressed);
+
+       
+       PromptUser("Time HH.MM");  
+--Edit Truck
+    elsif ProgramLevel=EditTables then   
+       ProgramLevel:=SelectTruckToEdit;
+       SelectTruck(0);  
+--Edit Truck Product Info Tables Screen       
+    elsif ProgramLevel=DisplayTruckInfo then
+         ProgramLevel:=DisplayTruckInfoProduct;  
+         SelectProduct(0);         
+--Add New Truck In Tables Screen
+    elsif ProgramLevel= AddTruckTablesLevel then
+        AddTruck(g_TruckId);   
+        g_TruckId:=g_IndexName;
+        DisplayTruck;
+--Reprint All Tickets        
+    elsif ProgramLevel=ReportDataSelection then
+        Programlevel:=GetReprintTicketsDate;  
+        SetLabelText(Lbl1S8,"Press Enter For ");
+        SetLabelText(Lbl2S8,"Todays Report Or");
+        SetLabelText(lbl3S8,"Key In Report Date");
+        SetLabelText(Lbl4S8,"MM.DD.YY then Press Enter");      --displayReports;   
+        DisableHandler(Numerickeypressed);
+        
+--Add Truck while Taring
+    elsif ProgramLevel=TareTruckId then
+        AddTruck(g_TruckId); 
+        ProgramLevel:=WeighTareTruck;
+        WeighTruckScreen;                       
+--Delete Customer
+    elsif ProgramLevel=SelectCustomerToEdit then
+        DeleteCustomer;
+--Delete Project             
+    elsif ProgramLevel = SelectProjectToEdit then
+      DeleteProject;  
+--Delete Product      
+    elsif ProgramLevel = SelectProductToEdit then
+      DeleteProduct;   
+--Edit Unit of Measure             
+    elsif ProgramLevel=EditProjectScreen then
+     DisplayStatus("Select Units");
+     SetSoftkeyText(1," ");
+     SetSoftkeyText(2,"Pounds");
+     SetSoftkeyText(3,"Tons");
+     SetSoftkeyText(4,"Metric Tonnes");
+     SetSoftkeyText(5,"Cancel");
+     ProgramLevel:=EditUnits; 
+-- Rechack Tare
+    elsif ProgramLevel=RecheckTare then
+      StoreTareInfo; 
+-- Rechack Print
+    elsif ProgramLevel=RecheckPrint then
+      StorePrintInfo; 
+--Fix Truck Product Info Fix Screen       
+    elsif ProgramLevel=FixTransaction then
+         ProgramLevel:=FixProduct;  
+         SelectProduct(0);      
+--Fix Customer Info Fix Screen       
+    elsif ProgramLevel=FixTruckCustomer then
+        ProgramLevel:=FixTruck;  
+        SelectTruck(0);  
+--Fix Gross Info Fix Screen       
+    elsif ProgramLevel=FixGrossTare then
+        ProgramLevel:=FixGross;  
+        DisableHandler(Numerickeypressed);
+
+        PromptUser("Gross");          
+     end if; 
+         
+    
+    
+    return;
+
+end;
+  
+  
+handler User2Keypressed;
+--Declaration Section
+Project:ProjectDatabase;
+Truck:TruckInDatabase;
+Trans:TransDatabase;  
+ReportEntry : string;
+begin
+
+-- Set Date       
+    if ProgramLevel=SystemSetup then
+       ProgramLevel:=EditDate;
+       DisableHandler(Numerickeypressed);
+
+       PromptUser("Date MM.DD.YY");  
+--Edit Truck Project Info Truck Tables Screen       
+    elsif ProgramLevel=DisplayTruckInfo then
+        ProgramLevel:=DisplayTruckInfoProject;
+        SelectProject(0);    
+--Edit Customer Table         
+    elsif ProgramLevel=EditTables then   
+       ProgramLevel:=SelectCustomerToEdit;
+       SelectCustomer(0);         
+    elsif ProgramLevel=WeighTareTruck then  
+      ProgramLevel:=EditTareProject;
+      SelectProject(0);     
+    elsif ProgramLevel=WeighPrintTruck then  
+      ProgramLevel:=EditPrintProject;
+      SelectProject(0);          
+    elsif ProgramLevel =PromptToAddTruck then
+      Truck.Name:=g_TruckId;
+      Truck.Add;      
+      ProgramLevel:=KeyedInTruckGetProject;
+      SelectProject(0);
+
+-- Enter Truck ID at Truck Tables Screen or During Weighment
+    elsif ProgramLevel=SelectTruckToEdit then
+        
+        ProgramLevel:=AddNewTruck;
+        PromptUser("Enter Truck ID:");
+    
+    elsif ProgramLevel=TareTruckID then
+        
+        PromptUser("Enter Truck ID:");
+              
+    elsif ProgramLevel= EditProjectScreen then 
+      ProgramLevel:=EditProjectInfo;
+      DisplayStatus("Project Name or Number");
+      SetSoftkeyText(2,"Project Name");
+      SetSoftkeyText(3,"Project Number");
+      SetSoftkeyText(4,"");
+      SetSoftkeyText(5,"Cancel");
+    elsif ProgramLevel=EditProjectInfo then   
+      ProgramLevel:=EditProjectName;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Project Name");   
+--Change To Pounds      
+    elsif ProgramLevel=EditUnits then
+      Project.Name:= g_IndexName;
+      Project.FindFirst(Project_Name);       
+      Project.Units:=0;
+      Project.Update;
+      DisplayProject;  
+    elsif ProgramLevel=EditProductScreen then   
+      ProgramLevel:=EditProductName;
+      DisableHandler(Numerickeypressed);
+      PromptUser("Product Name");
+      
+-- Reports Screen         
+    elsif ProgramLevel=ReportDataSelection then
+       
+       DisplayReports;   
+       DisableHandler(Numerickeypressed);
+    
+    elsif ProgramLevel=ReportScreen then
+       
+       ProgramLevel:=SelectProjectReport;
+       SelectProject(g_Index);
+    
+    elsif ProgramLevel=DataScreen then
+      DisplayTruckData;               
+-- Clear Truck Data Prompt for Password
+    elsif ProgramLevel=TruckDataScreen then
+      ProgramLevel:=TruckDataPass;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Password");
+-- Clear Trans Data Prompt for Password
+    elsif ProgramLevel=TransDataScreen then
+      ProgramLevel:=TransDataPass;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Password");              
+--Fix Truck Project Info Fix Screen       
+    elsif ProgramLevel=FixTransaction then
+         ProgramLevel:=FixProject;  
+         SelectProject(0);      
+    end if;
+    return;
+
+end; 
+
+   
+handler User3Keypressed;
+--Declaration Section
+Project:ProjectDatabase;
+begin  
+    if ProgramLevel=MainLevel then   
+       DisplayTables;
+--Set Source       
+    elsif ProgramLevel=SystemSetup then
+      ProgramLevel:=EditSource;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Source Name");    
+--Edit Truck Customer Info Tables Screen       
+    elsif ProgramLevel=DisplaytruckInfoNoProject or
+        programLevel=DisplayTruckInfo then
+        ProgramLevel:=DisplayTruckInfoCustomer;
+        SelectCustomer(0);    
+--Add New Customer
+    elsif ProgramLevel=SelectCustomerToEdit then
+      ProgramLevel:=AddNewCustomer;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Customer Name");     
+--Edit Product Table 
+    elsif ProgramLevel=EditTables then                          
+       ProgramLevel:=SelectProductToEdit;
+       SelectProduct(1);         
+    elsif ProgramLevel=WeighTareTruck then
+      ProgramLevel:=EditTareProduct;
+      SelectProduct(0);     
+    elsif ProgramLevel=WeighPrintTruck then
+      ProgramLevel:=EditPrintProduct;
+      SelectProduct(0);                 
+    
+    elsif ProgramLevel=AddNewProject and g_RecordCount<20 then
+       DisableHandler(Numerickeypressed);
+       ProgramLevel:=AddNewProject;
+       PromptUser("Project Name");
+       
+    elsif ProgramLevel=SelectProjectToEdit and g_RecordCount<20 then
+       DisableHandler(Numerickeypressed);
+       ProgramLevel:=AddNewProject;
+       PromptUser("Project Name");
+            
+   elsif ProgramLevel= EditProjectScreen then 
+      ProgramLevel:=EditKeyName;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Key Name");    
+--Delete Truck Table Screen      
+    elsif ProgramLevel=SelectTruckToEdit or 
+       ProgramLevel=TareTruckId then
+       DeleteTruck;
+    elsif ProgramLevel=AddNewProduct or 
+       ProgramLevel=SelectProductToEdit and g_RecordCount<20  then
+       DisableHandler(Numerickeypressed);
+
+       PromptUser("Product Name");  
+    elsif ProgramLevel=EditProjectInfo then   
+      ProgramLevel:=EditProjectNumber;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Project Number"); 
+--Change To Tons         
+    elsif ProgramLevel=EditUnits then
+      Project.Name:= g_IndexName;
+      Project.FindFirst(Project_Name);       
+      Project.Units:=1;
+      Project.Update;
+      displayProject; 
+     elsif ProgramLevel=EditProductScreen then   
+      ProgramLevel:=EditProductNumber;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Product #");               
+     elsif ProgramLevel=ReportDataSelection then
+      displayData;            
+    elsif ProgramLevel=ReportScreen then
+        ProgramLevel:=SelectCustomerReport;
+        SelectCustomer(0);
+    elsif ProgramLevel=ReportByProject then
+         ProgramLevel:=ReportOneProject;
+         SelectProject(0);
+    elsif ProgramLevel=ReportByProduct then
+         ProgramLevel:=ReportOneProduct;
+         SelectProduct(0);
+    elsif ProgramLevel=ReportByTruck then
+         ProgramLevel:=ReportOneTruck;
+--Fix Truck or Customer Info Fix Screen       
+    elsif ProgramLevel=FixTransaction then
+        ProgramLevel:=FixTruckCustomer;  
+        SetSoftkeyText(1,"Fix Truck");            
+        SetSoftkeyText(2,"");
+        SetSoftkeyText(3,"Fix Customer");
+        SetSoftkeyText(4,"");
+        SetSoftkeyText(5,"Done");                  
+--Fix Customer Info Fix Screen       
+    elsif ProgramLevel=FixTruckCustomer then
+        ProgramLevel:=FixCustomer;  
+        SelectCustomer(0);
+--Fix tare Info Fix Screen       
+    elsif ProgramLevel=FixGrossTare then
+        ProgramLevel:=FixTare;  
+        DisableHandler(Numerickeypressed);
+
+        PromptUser("Tare");          
+     end if;
+    return;
+
+end;
+
+handler User4Keypressed;
+--Declaration Section
+Project:ProjectDatabase;
+begin
+    if ProgramLevel=MainLevel then
+      ProgramLevel:=SelectProductToEdit;
+      SelectProduct(1); 
+-- Set Transaction Number
+    elsif ProgramLevel=SystemSetup then
+       ProgramLevel:=EditTransaction;
+       DisableHandler(Numerickeypressed);
+
+       PromptUser("Transaction #");    
+--Edit Truck Tare       
+    elsif ProgramLevel=DisplayTruckInfo then 
+      ProgramLevel:=DisplayTruckInfoTare;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Tare"); 
+--Edit Project Table 
+    elsif ProgramLevel=EditTables then                          
+       ProgramLevel:=SelectProjectToEdit;
+       SelectProject(0);         
+      
+    elsif ProgramLevel=AddNewProduct then
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Product Name");
+--Change to Metric Tons       
+    elsif ProgramLevel=EditUnits then
+      Project.Name:= g_IndexName;
+      Project.FindFirst(Project_Name);       
+      Project.Units:=2;
+      Project.Update;
+      displayProject;   
+--Change Truck Customer in Weigh Truck Tare Mode
+    elsif ProgramLevel=WeighTareTruck then
+      ProgramLevel:=EditTareCustomer;
+      SelectCustomer(0); 
+--Change Truck Customer in Weigh Truck Print Mode        
+    elsif ProgramLevel=WeighPrintTruck then
+      ProgramLevel:=EditPrintCustomer;
+      SelectCustomer(0);   
+--Fix Ticket           
+    elsif ProgramLevel=ReportDataSelection then
+      ProgramLevel:=GetTicketToFix;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Ticket Number");   
+    
+    elsif ProgramLevel=ReportScreen then
+        ProgramLevel:=SelectProductReport;
+        SelectProduct(0);
+      
+    elsif ProgramLevel=EditProjectScreen then
+      ProgramLevel:=EditProjectTicket;
+      DisableHandler(Numerickeypressed);
+
+      PromptUser("Ticket Number");   
+
+    elsif ProgramLevel=DataScreen then
+      DisplayTransactionData;  
+    elsif ProgramLevel=TruckDataScreen then
+      SendTruckDataToPC;
+    elsif ProgramLevel=TransDataScreen then
+      SendTransDataToPc;  
+--Fix Truck or Customer Info Fix Screen       
+    elsif ProgramLevel=FixTransaction then
+         ProgramLevel:=FixGrossTare;  
+        SetSoftkeyText(1,"Fix Gross");            
+        SetSoftkeyText(2,"");
+        SetSoftkeyText(3,"Fix Tare");
+        SetSoftkeyText(4,"");
+        SetSoftkeyText(5,"Done");                  
+    end if;            
+    return;
+
+end;
+
+handler User5Keypressed;
+--Declaration Section
+
+begin
+    if ProgramLevel=MainLevel then
+        DisplayReportsAndData;  
+    elsif  ProgramLevel=EditTareProject or
+        ProgramLevel=EditTareProduct then
+        ProgramLevel:=WeighTareTruck;
+        WeighTruckScreen;
+    elsif ProgramLevel=EditPrintProject or    
+        ProgramLevel=EditPrintProduct then
+        ProgramLevel:=WeighPrintTruck;
+        WeighTruckScreen; 
+    elsif ProgramLevel=FixCustomer or
+          ProgramLevel=FixProduct or    
+          ProgramLevel=FixProject or
+          ProgramLevel=FixGrossTare or
+          ProgramLevel=FixTruckCustomer or
+          ProgramLevel=FixTruck or
+          ProgramLevel=FixGross or
+          ProgramLevel=FixTare then
+          FixTicket;
+        
+    elsif ProgramLevel=DisplayTruckInfoProduct or
+          ProgramLevel=DisplayTruckInfoProject or 
+          ProgramLevel=DisplayTruckInfoCustomer then
+          DisplayTruck;
+    elsif ProgramLevel=AddNewProject or 
+          ProgramLevel=SystemSetup or
+          ProgramLevel=AddNewProduct or
+          ProgramLevel=SelectProjectToEdit or
+          ProgramLevel=SelectProductToEdit or
+          ProgramLevel=ReportDataSelection or
+          ProgramLevel=ReportScreen or 
+          ProgramLevel=DisplayTruckInfo or
+          ProgramLevel=DisplaytruckInfoNoProject or
+          ProgramLevel=PrintTruckId or
+          ProgramLevel=WeighTareTruck or  
+          ProgramLevel=TareTruckId or
+          ProgramLevel=SelectTruckToEdit then
+          MainScreen;  
+    elsif ProgramLevel=EditProductScreen then 
+          ProgramLevel:=SelectProductToEdit;
+          SelectProduct(g_Index);
+    elsif ProgramLevel=EditProjectInfo or 
+          ProgramLevel=EditProjectName or
+          ProgramLevel=EditProjectNumber or
+          ProgramLevel=EditKeyName or
+          ProgramLevel=EditUnits then
+          DisplayProject;
+--Canceled Adding New Truck In Tables Screen                
+    elsif ProgramLevel=AddTruckTablesLevel then
+          DisplayTables;      
+    elsif ProgramLevel=EditProjectScreen then
+         ProgramLevel:=SelectProjectToEdit;
+         SelectProject(G_Index);
+    elsif ProgramLevel=ReportByProduct or
+          ProgramLevel=ReportByProduct or
+          ProgramLevel=ReportByTruck or 
+          ProgramLevel=ReportCancel or
+          ProgramLevel=ReportOneTruck or
+          ProgramLevel=ReportOneProject or
+          ProgramLevel=ReportOneProduct then
+          DisplayReports;  
+    elsif ProgramLevel=DataScreen then
+          DisplayReportsAndData;  
+    elsif ProgramLevel=TruckDataScreen or
+          ProgramLevel=TransDataScreen then
+          DisplayData;    
+    elsif ProgramLevel=TareStored or
+          ProgramLevel=PrintStored then
+          g_CurrentAxle:=0;         
+          UpdateAxles;
+          MainScreen;
+    else
+        MainScreen;          
+              
+    end if;      
+    return;
+
+end;        
+
+handler Navupkeypressed;
+--Declaration Section
+
+begin
+    if ProgramLevel=SelectProjectToEdit or 
+        Programlevel=DisplayTruckInfoProject or
+        ProgramLevel=PromptToAddtruck or
+        ProgramLevel=EditTareProject or
+        ProgramLevel=FixProject or
+        ProgramLevel=EditPrintProject or
+        ProgramLevel=SelectProjectReport then
+        SelectProject(g_Index-1);   
+    elsif ProgramLevel=SelectCustomerToEdit or
+        ProgramLevel=FixCustomer or     
+        ProgramLevel=EditTareCustomer or
+        ProgramLevel=EditPrintCustomer or
+        Programlevel=SelectCustomerReport or
+        ProgramLevel=DisplayTruckInfoCustomer  then
+        SelectCustomer(g_Index-1);                 
+    elsif ProgramLevel=SelectProductToEdit or
+        ProgramLevel=DisplayTruckInfoProduct or  
+        ProgramLevel=EditTareProduct or
+        ProgramLevel=FixProduct or
+        ProgramLevel=EditPrintProduct or        
+        ProgramLevel=SelectProductReport then 
+        SelectProduct(g_Index-1);  
+    elsif ProgramLevel=SelectTruckToEdit or 
+        ProgramLevel=TareTruckId or
+        ProgramLevel=PrintTruckId or
+        ProgramLevel=FixTruck or
+        ProgramLevel=ReportOneTruck then
+        SelectTruck(g_Index-1);        
+    end if;    
+    return;
+
+end;      
+
+
+
+handler Navdownkeypressed;
+--Declaration Section
+    
+
+begin
+    if ProgramLevel=SelectProjectToEdit or
+        ProgramLevel=SelectProjectReport or
+        ProgramLevel=PromptToAddtruck or 
+        ProgramLevel=EditTareProject or
+        ProgramLevel=EditPrintProject or  
+        programlevel=KeyedInTruckGetProject or
+        Programlevel=FixProject or
+        ProgramLevel=DisplayTruckInfoProject then
+        SelectProject(g_Index+1);
+    elsif ProgramLevel=SelectCustomerToEdit or
+        ProgramLevel=FixCustomer or
+        ProgramLevel=EditTareCustomer or 
+        ProgramLevel=EditPrintCustomer or
+        ProgramLevel=SelectCustomerReport or
+        ProgramLevel=DisplayTruckInfoCustomer  then
+        SelectCustomer(g_Index+1);    
+    elsif ProgramLevel=SelectProductToEdit or
+        ProgramLevel=DisplayTruckInfoProduct or 
+        ProgramLevel=EditTareProduct or
+        ProgramLevel=FixProduct or
+        ProgramLevel=EditPrintProduct or 
+        ProgramLevel=SelectProductReport then
+        SelectProduct(g_Index+1);    
+    elsif ProgramLevel=SelectTruckToEdit or 
+        ProgramLevel=TareTruckId or
+        ProgramLevel=PrintTruckId or
+        ProgramLevel=FixTruck or
+        ProgramLevel=ReportOneTruck then
+        SelectTruck(g_Index+1);        
+    end if;  
+    return;
+
+end; 
+
+handler Tarekeypressed;
+--Declaration Section
+
+begin
+   if ProgramLevel=MainLevel then
+     ProgramLevel:=TareTruckId;
+     SelectTruck(0);
+   end if;  
+    return;
+
+end;
+
+
+
+
+handler Printkeypressed;
+--Declaration Section
+
+begin
+    if ProgramLevel=MainLevel then
+    
+     ProgramLevel:=PrintTruckId;
+     DisableHandler(Numerickeypressed);
+
+      SelectTruck(0); 
+    elsif ProgramLevel=FixTransaction then
+      PrintTicket(g_TicketIndex); 
+    elsif ProgramLevel=PrintStored then
+      printTicket(g_CurrentTicket );
+    end if;  
+    return;
+
+end;
+
+handler Clearkeypressed;
+--Declaration Section
+
+begin
+    if ProgramLevel =MainLevel then
+        g_CurrentAxle:=0;         
+        UpdateAxles;
+    end if;
+    return;
+
+end;
+
+ 
+ 
+handler Enterkeypressed;
+--Declaration Section
+Project:ProjectDatabase;
+Product:ProductDatabase;
+Truck:TruckInDatabase;
+UserString : string:=""; 
+CurWt:real;    
+DT : datetime;  
+UserDate : datetime;   
+Trans: TransDatabase;
+GoodDate : syscode :=SysOutOfRange;
+begin         
+    UserString := GetEntry;
+    ClosePrompt;  
+    EnableHandler(Numerickeypressed);
+
+    
+    if g_CurrentAxle<4 and ProgramLevel = MainLevel  then
+        GetGross(Scale1,Primary,CurWt); 
+        if CurWt<1000 then 
+            DisplayStatus("Axle Weight Too Low"); 
+            StartTimer(2);
+        else
+            if g_CurrentAxle<4 then         
+                g_CurrentAxle:=g_CurrentAxle+1;
+                StoreAxleWeight;
+                SetDigout(0,1,1);
+                StartTimer(3);
+            end if;    
+        end if;    
+    end if;   
+--Print Report By Date
+    if ProgramLevel=ReportScreen then
+       if UserString="" then 
+            GoodDate:=SysOk;
+            g_ReportDate :=SystemTime; 
+       else 
+            g_DateToSet:=g_ReportDate;
+            GoodDate:=SetVariableDate(UserString);
+            g_ReportDate:=g_DateToSet;
+       end if; 
+       if GoodDate =SysOk then 
+        PrintReport(g_ReportDate);
+        
+        
+       else
+        DisplayStatus("Bad Date Retry...");  
+        DisableHandler(Numerickeypressed);  
+        
+       end if;
+       
+--Reprint Tickets By Date
+    elsif ProgramLevel=GetReprintTicketsDate then
+       if UserString="" then 
+            GoodDate:=SysOk;
+            g_ReportDate :=SystemTime; 
+       else 
+            g_DateToSet:=g_ReportDate;
+            GoodDate:=SetVariableDate(UserString);
+            g_ReportDate:=g_DateToSet;
+       end if; 
+       if GoodDate =SysOk then 
+        ReprintTicketsByDate(g_ReportDate);
+       else
+        DisplayStatus("Bad Date Retry...");  
+        DisableHandler(Numerickeypressed);  
+        
+       end if;                          
+       
+       
+--Tare Truck.... Truck Selected        
+    elsif ProgramLevel=TareTruckId then
+       
+       if UserString<>"" then
+         g_IndexName:=UserString;
+       end if;
+       Truck.Name:=g_IndexName;
+       g_TruckId:=g_IndexName;
+       if Truck.FindFirst(TruckIn_Name)<>SysOk then
+          Ask("Cannot Find Truck","Do You Want To Add",TareTruckId);
+       else         
+          ProgramLevel:=WeighTareTruck;
+          WeighTruckScreen;
+       end if;      
+--Print Truck.... Truck Selected 
+    elsif ProgramLevel=PrintTruckId then
+       
+       if UserString<>"" then
+         g_IndexName:=UserString;
+       end if;
+       Truck.Name:=g_IndexName;
+       g_TruckId:=g_IndexName;
+       if Truck.FindFirst(TruckIn_Name)<>SysOk then
+          SelectScreen(8);
+          SetLabelText(Lbl1S8,"");
+          SetLabelText(Lbl2S8,"Cannot Find Truck");
+          SetLabelText(Lbl3S8,g_IndexName);
+          SetLabelText(Lbl4S8,"Press Enter");
+          SetLabelText(Lbl5S8,"To Close");
+          SetSoftkeyText(2,"");
+          SetSoftkeyText(3,"");
+          SetSoftkeyText(4,"");
+          SetSoftkeyText(5,""); 
+          ProgramLevel:=DisplayError;
+       else
+          ProgramLevel:=WeighPrintTruck;
+          WeighTruckScreen;
+       end if;   
+ --Could Not Find Truck Id So Cancel Print         
+    elsif ProgramLevel=DisplayError then
+          MainScreen;                     
+          
+    elsif ProgramLevel=KeyedInTruckGetProject then
+          Truck.Name:=g_TruckId;
+          Truck.FindFirst(TruckIn_Name);
+          Truck.Project:=g_IndexName;
+          Truck.Update;
+          ProgramLevel:=WeighTareTruck;
+          WeighTruckScreen;  
+--Store Truck Tare          
+    elsif ProgramLevel=WeighTareTruck then 
+          if OkToStoreInfo=SysOk then
+             StoreTareInfo;
+          end if;        
+    elsif ProgramLevel=WeighPrintTruck then
+         if OkToStoreInfo=SysOk then
+            StorePrintInfo;      
+         end if;   
+    elsif ProgramLevel=EditTareProduct then
+         Truck.Name:=g_TruckId;
+         Truck.FindFirst(TruckIn_Name);
+         Truck.Product:=g_IndexName;
+         Truck.Update;
+         ProgramLevel:=WeighTareTruck;
+         WeighTruckScreen; 
+    elsif ProgramLevel=EditTareProject then
+         Truck.Name:=g_TruckId;
+         Truck.FindFirst(TruckIn_Name);
+         Truck.Project:=g_IndexName;
+         Truck.Update;
+         ProgramLevel:=WeighTareTruck;
+         WeighTruckScreen;     
+--Change Truck Customer in Weigh Truck Tare Mode                 
+    elsif ProgramLevel=EditTareCustomer then
+         Truck.Name:=g_TruckId;
+         Truck.FindFirst(TruckIn_Name);
+         Truck.Customer:=g_IndexName;
+         Truck.Update;
+         ProgramLevel:=WeighTareTruck;
+         WeighTruckScreen; 
+
+         
+--Change Truck Customer in Weigh Truck Print Mode                 
+    elsif ProgramLevel=EditPrintCustomer then
+         Truck.Name:=g_TruckId;
+         Truck.FindFirst(TruckIn_Name);
+         Truck.Customer:=g_IndexName;
+         Truck.Update;
+         ProgramLevel:=WeighPrintTruck;
+         WeighTruckScreen; 
+                           
+    elsif ProgramLevel=EditPrintProduct then
+         Truck.Name:=g_TruckId;
+         Truck.FindFirst(TruckIn_Name);
+         Truck.Product:=g_IndexName;
+         Truck.Update;
+         ProgramLevel:=WeighPrintTruck;
+         WeighTruckScreen; 
+    elsif ProgramLevel=EditPrintProject then
+         Truck.Name:=g_TruckId;
+         Truck.FindFirst(TruckIn_Name);
+         Truck.Project:=g_IndexName;
+         Truck.Update;
+         ProgramLevel:=WeighPrintTruck;
+         WeighTruckScreen; 
+--Removed Enter from TareStored               
+--Select Project for Report          
+    elsif ProgramLevel=SelectProjectReport then
+          PrintProjectReport(g_IndexName);
+--Select Customer for Report
+    elsif ProgramLevel=SelectCustomerReport then
+          PrintCustomerReport(g_IndexName);
+--Select Product for Report
+    elsif ProgramLevel=SelectProductReport then
+          PrintProductReport(g_IndexName);
+--Edit Project in Tables Screen    
+    elsif ProgramLevel=SelectProjectToEdit then
+          DisplayProject;  
+--Edit Product in Tables Screen    
+    elsif ProgramLevel=SelectProductToEdit then
+          DisplayProduct; 
+--Edit Truck in Tables Screen
+    elsif ProgramLevel=SelectTruckToEdit then
+       if UserString<>"" then
+         g_IndexName:=UserString;
+       end if;
+       Truck.Name:=g_IndexName;
+       g_TruckId:=g_IndexName;
+       if Truck.FindFirst(TruckIn_Name)<>SysOk then
+            
+          Ask("Cannot Find Truck","Do You Want To Add",AddTruckTablesLevel);
+       else
+          g_TruckId:=g_IndexName;
+          DisplayTruck;     
+       end if;      
+
+--Set Truck Product
+    elsif ProgramLevel=DisplayTruckInfoProduct then
+          Truck.Name:=g_TruckId;
+          Truck.FindFirst(TruckIn_Name);
+          Truck.Product:=g_IndexName;
+          g_IndexName:=Truck.Name;
+          Truck.Update; 
+          DisplayTruck;
+--Set Truck Project          
+    elsif ProgramLevel=DisplayTruckInfoProject then
+          Truck.Name:=g_TruckId;
+          Truck.FindFirst(TruckIn_Name);
+          Truck.Project:=g_IndexName;
+          g_IndexName:=Truck.Name;
+          Truck.Update; 
+          DisplayTruck;
+          
+--Set Truck Customer          
+    elsif ProgramLevel=DisplayTruckInfoCustomer then
+          Truck.Name:=g_TruckId;
+          Truck.FindFirst(TruckIn_Name);
+          Truck.Customer:=g_IndexName;
+          g_IndexName:=Truck.Name;
+          Truck.Update; 
+          DisplayTruck;
+ --Fix Truck Id 
+ elsif ProgramLevel=FixTruck then
+       if UserString<>"" then
+         g_IndexName := UserString;
+       end if;
+       Trans.TransNum:=g_TicketIndex;
+       if Trans.FindFirst(Trans_TransNum)=SysOk then
+          Trans.TruckId:=g_IndexName;
+          Trans.Fixed:="Fixed";   
+          Trans.Update;
+       end if;   
+       FixTicket;                
+ --Fix Customer
+ elsif ProgramLevel=FixCustomer then
+       Trans.TransNum:=g_TicketIndex;
+       if Trans.FindFirst(Trans_TransNum)=SysOk then
+          Trans.Customer:=g_IndexName;
+          Trans.Fixed:="Fixed";
+          Trans.Update;
+       end if;   
+       FixTicket;                
+
+ --Fix Product
+ elsif ProgramLevel=FixProduct then
+       Trans.TransNum:=g_TicketIndex;
+       if Trans.FindFirst(Trans_TransNum)=SysOk then
+          Product.Name:=g_IndexName;
+          Product.FindFirst(Product_Name);
+          Trans.ProdName:=Product.Name;
+          Trans.ProdNum:=Product.Number;
+          Trans.Fixed:="Fixed";
+          Trans.Update;
+       end if;   
+       FixTicket;         
+ --Fix Customer
+ elsif ProgramLevel=FixProject then
+       Trans.TransNum:=g_TicketIndex;
+       if Trans.FindFirst(Trans_TransNum)=SysOk then
+          Project.Name:=g_IndexName;
+          Project.FindFirst(Project_Name);
+          Trans.ProjName:=Project.Name;
+          Trans.ProjNum:=Project.Number;
+          Trans.Key:=Project.Key;
+          Trans.Fixed:="Fixed";
+          Trans.Update;
+       end if;   
+       FixTicket;                
+              
+                
+    end if;   
+    return;
+
+end;
+ 
+
+handler Numerickeypressed;
+--Declaration Section
+
+begin
+
+    return;
+
+end;
+
+        
+handler Userentry;
+--Declaration Section                   
+UserString : string;   
+Trans: TransDatabase;
+Project : ProjectDatabase;
+Product : ProductDatabase; 
+Truck : TruckInDatabase;
+Setup: SetupDatabase;  
+DT : datetime;  
+GoodDate : syscode :=SysOutOfRange;  
+DisplayPrompt : string;
+begin 
+    UserString := GetEntry;
+    
+    ClosePrompt;  
+    EnableHandler(Numerickeypressed);
+    
+    if EventKey = EnterKey   then 
+ --SetDate
+        if ProgramLevel=EditDate then
+            if UserString<>"" then 
+            
+                g_DateToSet:=SystemTime;
+                GoodDate:=SetVariableDate(UserString);
+                
+            end if; 
+            if GoodDate =SysOk then  
+                DisplayStatus("Date Accepted");
+                SetSystemTime(g_DateToSet);      
+            else
+                DisplayStatus("Invalid Date");  
+                DisableHandler(Numerickeypressed);  
+
+            end if;   
+            DisplaySetup;
+ --SetTime
+        elsif ProgramLevel=EditTime then
+            if UserString<>"" then 
+            
+                g_DateToSet:=SystemTime;
+                GoodDate:=SetVariableTime(UserString);
+                
+            end if; 
+            if GoodDate =SysOk then  
+                DisplayStatus("Time Accepted");
+                SetSystemTime(g_DateToSet);      
+            else
+                DisplayStatus("Invalid Time");  
+                DisableHandler(Numerickeypressed);  
+        
+            end if;   
+            DisplaySetup;
+--Edit Transaction Number
+       elsif ProgramLevel=EditTransaction then
+
+          if Setup.GetFirst=SysOk then
+             Setup.TransNum := StringToInteger(UserString); 
+             if Setup.Update=SysOk then
+                DisplayPrompt:="ValueAccepted";
+             else
+                DisplayPrompt:="Invalid Value";
+             end if;
+          else                                              
+             Setup.TransNum := StringToInteger(UserString);           
+             if Setup.Add=SysOk then
+                DisplayPrompt:="ValueAccepted";
+             else
+                DisplayPrompt:="Invalid Value";
+             end if;
+          end if;  
+          DisplaySetup;  
+--Clear Truck Data      
+    elsif ProgramLevel=TruckDataPass then
+         if UserString="1111" then    
+            Truck.Clear;  
+            DisplayReportsAndData;
+            DisplayStatus("Truck Info Cleared");
+         else                     
+            DisplayTruckData;
+            DisplayStatus("Invalid Password");
+         end if;                  
+--Clear Trans Data     
+    elsif Programlevel=TransDataPass then
+         if UserString="1111" then        
+            Trans.Clear;          
+            DisplayReportsAndData;
+            DisplayStatus("Transactions Cleared");
+         else    
+            DisplayTransactionData;
+            DisplayStatus("Invalid Password");
+         end if;                      
+
+            
+--Add New Project    
+       elsif ProgramLevel=AddNewProject or 
+           ProgramLevel=SelectProjectToEdit  then
+           Project.Name:=UserString;
+           Project.Number:="";
+           Project.Key:="";
+           Project.Ticket:=0;
+           Project.Units:=0;
+           Project.CurDate:=SystemTime;
+           Project.Add;
+           g_IndexName:=UserString;
+           ProgramLevel:=SelectProjectToEdit;
+           SelectProject(1);
+--Edit Source
+       elsif ProgramLevel=EditSource then  
+       
+          if Userstring<>"" then
+             if Setup.GetFirst=SysOk then
+                 Setup.Source := UserString; 
+                 Setup.Update;
+             else 
+                 Setup.Source:=UserString;
+                 Setup.Add;
+             end if;    
+          end if;
+          DisplaySetup;
+
+--Add New Customer     
+       elsif ProgramLevel=AddNewCustomer then
+           
+           g_DBCustomer.Name:=UserString;
+           if g_DbCustomer.FindFirst(Customer_Name)=SysOk then
+              DisplayStatus("Customer Already exists"); 
+           else
+              g_DbCustomer.Add;                  
+           end if;
+           ProgramLevel:=SelectCustomerToEdit; 
+           SelectCustomer(0);                         
+--Add New Product     
+       elsif ProgramLevel=AddNewProduct or
+           ProgramLevel=SelectProductToEdit  then
+           g_DBProduct.Name:=UserString;
+           if g_DbProduct.FindFirst(Product_Name)=SysOk then
+              DisplayStatus("Product Already exists"); 
+           else
+              g_DbProduct.Add;                  
+           end if;
+           ProgramLevel:=SelectProductToEdit; 
+           SelectProduct(0);
+--Add New Truck
+
+        elsif ProgramLevel = AddNewTruck or
+            ProgramLevel = TareTruckID then
+            
+            g_IndexName:=UserString;
+            Truck.Name:=g_IndexName;
+            g_TruckId:=g_IndexName;
+            
+            if Truck.FindFirst(TruckIn_Name)<>SysOk then
+            
+                AddTruck(g_TruckId);
+                if ProgramLevel = TareTruckID then
+        
+                    ProgramLevel:=WeighTareTruck;
+                    WeighTruckScreen;
+                    
+                end if; 
+            else
+                
+                DisplayStatus("Truck Already Exists");
+                SelectTruck(0);
+                     
+            end if;      
+                   
+--Change Project Name
+       elsif ProgramLevel = EditProjectName then
+           Project.Name:=UserString;
+           if Project.FindFirst(Project_Name)=SysOk then
+             DisplayStatus("Project already exists"); 
+             DisplayProject;
+           else
+             Project.Name:=g_IndexName;      
+             Project.FindFirst(Project_Name);
+             Project.Name:=UserString;
+             Project.Update;
+             g_IndexName:=UserString;
+             DisplayProject;
+           end if;  
+         
+--Change Project Number
+       elsif ProgramLevel = EditProjectNumber then
+           Project.Number:=UserString;
+             Project.Name:=g_IndexName;      
+             Project.FindFirst(Project_Name);
+             Project.Number:=UserString;
+             Project.Update;
+             DisplayProject;
+    
+
+--Change Key Name
+       elsif ProgramLevel = EditKeyName then
+           Project.Key:=UserString;
+           Project.Name:=g_IndexName;      
+           Project.FindFirst(Project_Name);
+           Project.Key:=UserString;
+           Project.Update;
+           DisplayProject;
+        
+--Change Project Ticket Number
+       elsif ProgramLevel = EditProjectTicket then
+           
+             Project.Name:=g_IndexName;      
+             Project.FindFirst(Project_Name);
+             Project.ticket:=StringToInteger(UserString);
+             Project.Update;
+             DisplayProject;
+     
+--Change Product Name         
+       elsif ProgramLevel = EditProductName then
+           Product.Name:=UserString;
+           if Product.FindFirst(Product_Name)=SysOk then
+             DisplayStatus("Product already exists"); 
+             DisplayProduct;
+           else
+             Product.Name:=g_IndexName;      
+             Product.FindFirst(Product_Name);
+             Product.Name:=UserString;
+             Product.Update;
+             g_IndexName:=UserString;
+             DisplayProduct;
+           end if;  
+        
+         
+--Change Product Number
+       elsif ProgramLevel = EditProductNumber then
+             Product.Name:=g_IndexName;      
+             Product.FindFirst(Product_Name);
+             Product.Number:=UserString;
+             Product.Update;
+             DisplayProduct;   
+--Fix Ticket
+      elsif ProgramLevel=GetTicketToFix then  
+             g_TicketIndex:=StringToInteger(UserString);
+             FixTicket;     
+
+--Change Truck Tare
+       elsif ProgramLevel = DisplayTruckInfoTare then
+             Truck.Name:=g_IndexName;      
+             Truck.FindFirst(TruckIn_Name);
+             project.Name:=Truck.Project;
+             Project.FindFirst(TruckIn_Name);
+             if Project.Units=0 then --primary
+                Truck.PriTare:=StringToReal(Userstring);
+                Truck.SecTare:=StringToReal(UserString)*UnitConversion(Primary,Secondary);
+                Truck.TirTare:=StringToReal(UserString)*UnitConversion(Primary,Tertiary);
+             elsif Project.units=1 then
+                Truck.PriTare:=StringToReal(Userstring)*UnitConversion(Secondary,Primary);
+                Truck.SecTare:=StringToReal(UserString);
+                Truck.TirTare:=StringToReal(UserString)*UnitConversion(Secondary,Tertiary);
+             elsif Project.Units=2 then
+                Truck.PriTare:=StringToReal(Userstring)*UnitConversion(Tertiary,Primary);
+                Truck.SecTare:=StringToReal(UserString)*UnitConversion(Primary,Secondary);
+                Truck.TirTare:=StringToReal(UserString);
+             end if;
+             Truck.Update;
+             DisplayTruck;   
+--Change Ticket Gross
+       elsif ProgramLevel=FixGross then
+            if StringToReal(UserString)>0 then
+                 Trans.TransNum:=g_TicketIndex;
+                 Trans.FindFirst(Trans_TransNum);   
+                 project.Name:=Trans.ProjName;
+                 Project.FindFirst(TruckIn_Name);
+                 if Project.Units=0 then --primary
+                    Trans.PriGross:=StringToReal(Userstring);
+                    Trans.SecGross:=StringToReal(UserString)*UnitConversion(Primary,Secondary);
+                    Trans.TirGross:=StringToReal(UserString)*UnitConversion(Primary,Tertiary);
+                 elsif Project.units=1 then
+                    Trans.PriGross:=StringToReal(Userstring)*UnitConversion(Secondary,Primary);
+                    Trans.SecGross:=StringToReal(UserString);
+                    Trans.TirGross:=StringToReal(UserString)*UnitConversion(Secondary,Tertiary);
+                 elsif Project.Units=2 then
+                    Trans.PriGross:=StringToReal(Userstring)*UnitConversion(Tertiary,Primary);
+                    Trans.SecGross:=StringToReal(UserString)*UnitConversion(Tertiary,Secondary);
+                    Trans.TirGross:=StringToReal(UserString);
+                 end if;
+                 Trans.Fixed:="Fixed";
+                 Trans.Update; 
+                 FixTicket;
+            end if;      
+--Change Ticket Tare
+       elsif ProgramLevel=FixTare then
+            if StringToReal(UserString)>0 then
+                 Trans.TransNum:=g_TicketIndex;
+                 Trans.FindFirst(Trans_TransNum);   
+                 project.Name:=Trans.ProjName;
+                 Project.FindFirst(TruckIn_Name);
+                 if Project.Units=0 then --primary
+                    Trans.PriTare:=StringToReal(Userstring);
+                    Trans.SecTare:=StringToReal(UserString)*UnitConversion(Primary,Secondary);
+                    Trans.TirTare:=StringToReal(UserString)*UnitConversion(Primary,Tertiary);
+                 elsif Project.units=1 then
+                    Trans.PriTare:=StringToReal(Userstring)*UnitConversion(Secondary,Primary);
+                    Trans.SecTare:=StringToReal(UserString);
+                    Trans.TirTare:=StringToReal(UserString)*UnitConversion(Secondary,Tertiary);
+                 elsif Project.Units=2 then
+                    Trans.PriTare:=StringToReal(Userstring)*UnitConversion(Tertiary,Primary);
+                    Trans.SecTare:=StringToReal(UserString)*UnitConversion(Tertiary,Secondary);
+                    Trans.TirTare:=StringToReal(UserString);
+                 end if;                                      
+                 Trans.Fixed:="Fixed";
+                 Trans.Update; 
+                 FixTicket;
+             end if;
+       end if;      
+                                 
+    else
+        if ProgramLevel=AddNewProject or
+           ProgramLevel=AddNewProduct then
+            MainScreen; 
+        elsif ProgramLevel = DisplayTruckInfoTare then    
+            DisplayTruck;
+        elsif ProgramLevel=EditKeyName or
+           ProgramLevel=EditProjectName or
+           ProgramLevel=EditProjectNumber or
+           ProgramLevel=EditProjectTicket then
+           DisplayProject;
+        elsif ProgramLevel=EditProductName or
+              ProgramLevel=EditProductNumber then
+           displayProduct;          
+        end if;   
+    end if;        
+
+
+
+    return;
+
+end;   
+
+
+
+handler Timer1Trip;
+--Declaration Section
+CurWt:real;
+begin      
+    CurWt:=GetCombined(Primary);
+    if g_ResetTarget>500 and CurWt<g_ResetTarget then
+       g_ResetTarget:=0;                              
+       g_CurrentAxle:=0;         
+       UpdateAxles;
+
+       MainScreen;
+    end if;   
+    UpdateAxles;
+    return;
+
+end;
+
+
+
+handler Timer2Trip;
+--Declaration Section
+
+begin      
+    DisplayStatus("");    
+    return;
+
+end;
+
+                    
+handler Timer3Trip;
+--Declaration Section
+
+begin      
+    SetDigout(0,1,0);
+    return;
+
+end;       
+
+
+
+        
+  -- End of event handlers.
+  ----------------------------------------------------------------------------
+
+   
+
+
+------------------------------------------------------------------------------
+
+
+begin
+  g_CurrentAxle:=0;         
+  UpdateAxles;
+
+  MainScreen;
+  g_iBuild := 1; 
+  SetTimer(1,40);
+  SetTimerMode(1,TimerContinuous); 
+  StartTimer(1);
+
+  SetTimer(2,200);
+  SetTimerMode(2,TimerOneShot); 
+
+  SetTimer(3,400);
+  SetTimerMode(3,TimerOneShot); 
+  
+  
+  
+  DisplayVersion;
+   
+
+end Gravel; 
+

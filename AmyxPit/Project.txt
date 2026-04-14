@@ -1,0 +1,2 @@
+Name	Number	Key	Ticket	Units	CurDate
+WY PRA GRTE 10{12}			88	0	1/1/2000 12:00 PM

@@ -1,0 +1,261 @@
+-------------------------------------------------
+-- Used with iRev Configuration File
+-- D:\SkyDrive\Customers\Ok_Gravel_Works\Ok-Pit\130627_Install\Gravel - Copy.920
+-------------------------------------------------
+
+
+-- Scale Aliases
+Scale1   : constant integer := 1;
+
+-- Setpoint Aliases
+SP1      : constant integer := 1;
+SP2      : constant integer := 2;
+SP3      : constant integer := 3;
+SP5      : constant integer := 4;
+SP4      : constant integer := 5;
+SP6      : constant integer := 6;
+
+-- Widget Aliases
+Lbl1S1   : constant integer := 1;
+Lbl2S1   : constant integer := 2;
+Lbl4S2   : constant integer := 3;
+Lbl6S2   : constant integer := 4;
+Lbl2S2   : constant integer := 5;
+Lb1S2    : constant integer := 6;
+Lbl3S2   : constant integer := 7;
+Lbl5S2   : constant integer := 8;
+Lbl8S2   : constant integer := 9;
+Lbl9S2   : constant integer := 10;
+Lbl7S2   : constant integer := 11;
+Lbl1S3   : constant integer := 12;
+Lbl2S3   : constant integer := 13;
+Lbl3S3   : constant integer := 14;
+Lbl1S4   : constant integer := 15;
+Lbl3S4   : constant integer := 16;
+Lbl2S4   : constant integer := 17;
+Lbl4S4   : constant integer := 18;
+Lbl5S4   : constant integer := 19;
+Lbl6S4   : constant integer := 20;
+Lbl7S4   : constant integer := 21;
+Lbl8S4   : constant integer := 22;
+Lbl9S4   : constant integer := 23;
+Lbl1S5   : constant integer := 24;
+Lbl2S5   : constant integer := 25;
+Lbl3S5   : constant integer := 26;
+Lbl4S5   : constant integer := 27;
+Lbl5S5   : constant integer := 28;
+Lbl6S5   : constant integer := 29;
+Lbl7S5   : constant integer := 30;
+Lbl8S5   : constant integer := 31;
+Lbl9S5   : constant integer := 32;
+Lbl10S5  : constant integer := 33;
+Lbl11S5  : constant integer := 34;
+Lbl1S6   : constant integer := 35;
+Lbl2S6   : constant integer := 36;
+Lbl1S7   : constant integer := 37;
+Lbl2S7   : constant integer := 38;
+Lbl3S7   : constant integer := 39;
+Lbl4S7   : constant integer := 40;
+Lbl5S7   : constant integer := 41;
+Lbl1S8   : constant integer := 42;
+Lbl2S8   : constant integer := 43;
+Lbl3S8   : constant integer := 44;
+Lbl5S8   : constant integer := 45;
+Lbl4S8   : constant integer := 46;
+Lbl1S9   : constant integer := 47;
+Lbl2S9   : constant integer := 48;
+Lbl3S9   : constant integer := 49;
+Lbl4S9   : constant integer := 50;
+Lbl3S6   : constant integer := 51;
+Lbl4S6   : constant integer := 52;
+Lbl5S6   : constant integer := 53;
+Lbl6S6   : constant integer := 54;
+Lbl7S6   : constant integer := 55;
+Lbl10S10 : constant integer := 56;
+Lbl12S10 : constant integer := 57;
+Lbl2S10  : constant integer := 58;
+Lb1S10   : constant integer := 59;
+Lbl9S10  : constant integer := 60;
+Lbl11S10 : constant integer := 61;
+Lbl3S10  : constant integer := 62;
+Lbl6S10  : constant integer := 63;
+Lbl13S10 : constant integer := 64;
+Lbl7S10  : constant integer := 65;
+Lbl8S10  : constant integer := 66;
+Lbl4S10  : constant integer := 67;
+Lbl5S10  : constant integer := 68;
+Lbl10S2  : constant integer := 70;
+Lbl11S2  : constant integer := 71;
+Lbl14S10 : constant integer := 72;
+Lbl15S10 : constant integer := 73;
+Lbl3S1   : constant integer := 74;
+Lbl5S1   : constant integer := 75;
+Lbl6S1   : constant integer := 76;
+Lbl13S2  : constant integer := 77;
+Lbl15S2  : constant integer := 78;
+Lbl7S1   : constant integer := 79;
+Lbl8S1   : constant integer := 80;
+Lbl9S1   : constant integer := 81;
+Lbl10S1  : constant integer := 82;
+Lbl110S1 : constant integer := 83;
+Lbl11S1  : constant integer := 84;
+Sym1S1   : constant integer := 85;
+Lbl12S1  : constant integer := 86;
+Sym1S2   : constant integer := 87;
+Lbl13S1  : constant integer := 88;
+Sym2S1   : constant integer := 89;
+
+-- Serial Port Aliases
+Port1    : constant integer := 1;
+Port2    : constant integer := 2;
+Port3    : constant integer := 3;
+Port4    : constant integer := 4;
+
+-- Analog Output Card Aliases
+
+-- Digital I/O Aliases
+DIOCRD0  : constant integer := 0;
+DIO0_1   : constant integer := 1;
+DIO0_2   : constant integer := 2;
+DIO0_3   : constant integer := 3;
+DIO0_4   : constant integer := 4;
+DIO0_5   : constant integer := 5;
+DIO0_6   : constant integer := 6;
+DIO0_7   : constant integer := 7;
+DIO0_8   : constant integer := 8;
+DIO0_9   : constant integer := 9;
+DIO0_10  : constant integer := 10;
+DIO0_11  : constant integer := 11;
+DIO0_12  : constant integer := 12;
+DIO0_13  : constant integer := 13;
+DIO0_14  : constant integer := 14;
+DIO0_15  : constant integer := 15;
+DIO0_16  : constant integer := 16;
+DIO0_17  : constant integer := 17;
+DIO0_18  : constant integer := 18;
+DIO0_19  : constant integer := 19;
+DIO0_20  : constant integer := 20;
+DIO0_21  : constant integer := 21;
+DIO0_22  : constant integer := 22;
+DIO0_23  : constant integer := 23;
+DIO0_24  : constant integer := 24;
+
+-- Database Type Definitions and Field Aliases
+type TruckDatabase is Database ("Truck")
+	ID       : string;
+	Pri_Wgt  : real;
+	Sec_Wgt  : real;
+	Ter_Wgt  : real;
+	TimeDate : datetime;
+	Scale    : integer;
+	Keyed    : integer;
+end database;
+
+Truck_ID          : constant integer := 1;
+Truck_Pri_Wgt     : constant integer := 2;
+Truck_Sec_Wgt     : constant integer := 3;
+Truck_Ter_Wgt     : constant integer := 4;
+Truck_TimeDate    : constant integer := 5;
+Truck_Scale       : constant integer := 6;
+Truck_Keyed       : constant integer := 7;
+
+type SetupDatabase is Database ("Setup")
+	TransNum : integer;
+	Source   : string;
+end database;
+
+Setup_TransNum    : constant integer := 1;
+Setup_Source      : constant integer := 2;
+
+type TransDatabase is Database ("Trans")
+	TransNum : integer;
+	Ticket   : integer;
+	TimeDate : datetime;
+	TruckId  : string;
+	ProdName : string;
+	ProdNum  : string;
+	ProjName : string;
+	ProjNum  : string;
+	Source   : string;
+	Key      : string;
+	PriGross : real;
+	SecGross : real;
+	TirGross : real;
+	PriTare  : real;
+	SecTare  : real;
+	TirTare  : real;
+	Customer : string;
+	Fixed    : string;
+end database;
+
+Trans_TransNum    : constant integer := 1;
+Trans_Ticket      : constant integer := 2;
+Trans_TimeDate    : constant integer := 3;
+Trans_TruckId     : constant integer := 4;
+Trans_ProdName    : constant integer := 5;
+Trans_ProdNum     : constant integer := 6;
+Trans_ProjName    : constant integer := 7;
+Trans_ProjNum     : constant integer := 8;
+Trans_Source      : constant integer := 9;
+Trans_Key         : constant integer := 10;
+Trans_PriGross    : constant integer := 11;
+Trans_SecGross    : constant integer := 12;
+Trans_TirGross    : constant integer := 13;
+Trans_PriTare     : constant integer := 14;
+Trans_SecTare     : constant integer := 15;
+Trans_TirTare     : constant integer := 16;
+Trans_Customer    : constant integer := 17;
+Trans_Fixed       : constant integer := 18;
+
+type CustomerDatabase is Database ("Customer")
+	Name     : string;
+end database;
+
+Customer_Name     : constant integer := 1;
+
+type ProjectDatabase is Database ("Project")
+	Name     : string;
+	Number   : string;
+	Key      : string;
+	Ticket   : integer;
+	Units    : integer;
+	CurDate  : datetime;
+end database;
+
+Project_Name      : constant integer := 1;
+Project_Number    : constant integer := 2;
+Project_Key       : constant integer := 3;
+Project_Ticket    : constant integer := 4;
+Project_Units     : constant integer := 5;
+Project_CurDate   : constant integer := 6;
+
+type ProductDatabase is Database ("Product")
+	Name     : string;
+	Number   : string;
+end database;
+
+Product_Name      : constant integer := 1;
+Product_Number    : constant integer := 2;
+
+type TruckInDatabase is Database ("TruckIn")
+	Name     : string;
+	Product  : string;
+	Project  : string;
+	TimeDate : datetime;
+	PriTare  : real;
+	SecTare  : real;
+	TirTare  : real;
+	Customer : string;
+end database;
+
+TruckIn_Name      : constant integer := 1;
+TruckIn_Product   : constant integer := 2;
+TruckIn_Project   : constant integer := 3;
+TruckIn_TimeDate  : constant integer := 4;
+TruckIn_PriTare   : constant integer := 5;
+TruckIn_SecTare   : constant integer := 6;
+TruckIn_TirTare   : constant integer := 7;
+TruckIn_Customer  : constant integer := 8;
+
+
+

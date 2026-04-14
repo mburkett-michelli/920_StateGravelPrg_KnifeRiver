@@ -1,0 +1,345 @@
+------------------------------------------------------------------------------
+-- Program Name: Template 
+--
+-- Copyright 2002 Company Name as an unpublished work. 
+-- All Rights Reserved.
+--
+-- The information contained herein is confidential property of 
+-- Company Name.  The use, copying, transfer or disclosure of such
+-- information is prohibited except by express written agreement with
+-- Company Name.
+--
+-- First written on Month Day, Year by FirstName LastName.
+--
+-- Module Description:
+-- This file is the iRite source code for a 920i program.
+--
+-- This program will (fill in detailed description of the programs
+-- purpose here).
+------------------------------------------------------------------------------
+
+-- Please keep all lines 79 characters or less. 
+-- This line is exactly 79 characters long. ----------------------------------
+
+
+-- The name of the program is always the first line of code.
+program NTEPHopper;
+
+-- Put Include (.iri) file here.  
+#include NTEPimport.iri    
+
+  ----------------------------------------------------------------------------
+  -- Begin constants and aliases definitions here.
+  
+  g_csProgName : constant string := "Template Program";  
+  g_csVersion : constant string := "0.01";
+ 
+  -- End of constants and aliases.
+  ----------------------------------------------------------------------------
+  
+
+  ----------------------------------------------------------------------------
+  -- Begin user created types (enumerations, records, arrays) definitions.
+  
+
+  -- End of user created types (enumerations, records, arrays).
+  ----------------------------------------------------------------------------
+
+
+
+  ----------------------------------------------------------------------------
+  -- Start global variables definitions here.  Don't forget to initialize 
+  -- them in the system startup event handler.
+  g_TransactionDB   :   TransDatabase;
+  g_SetupDB :   SetupDatabase;
+  g_index   :   integer;
+  g_rGross  :   real;
+  g_rTare   :   real;
+  g_rNet    :   real;
+  g_iBuild       : integer;
+  g_srcResult    : SysCode;
+
+  -- End of global variables.  
+  ----------------------------------------------------------------------------
+
+
+  ----------------------------------------------------------------------------
+  -- Start functions and procedures definitions here.
+  
+  ----------------------------------------------------------------------------
+  --  Function Name     : MakeVersionString
+  --  Created by        : Company Name or Programmer Name
+  --  Last modified on  : Jan 10, 2002 
+  --  Purpose           : This function will format the version and build into
+  --                      a string and return the string.
+  --  Value Parameters  : none
+  --  Variable Params   : none
+  --  Return Parameter  : a string representation of the version and build in
+  --                      the format xx.xx.xx
+  --  Side Effects      : none
+  ---------------------------------------------------------------------------- 
+  function MakeVersionString : string; 
+    
+    sTemp : string;
+    
+  begin 
+    
+    if g_iBuild > 9 then
+      sTemp := ("Ver " + g_csVersion + "." + IntegerToString(g_iBuild, 2));
+    else
+      sTemp := ("Ver " + g_csVersion + ".0" + IntegerToString(g_iBuild, 1));
+    end if;
+      
+    return sTemp;
+    
+  end;  
+     
+  ---------------------------------------------------------------------------- 
+  --  Procedure Name    : DisplayVersion 
+  --  Created by        : Company Name or Programmer Name
+  --  Last modified on  : Jan 15, 2002  
+  --  Purpose           : This procedure will diplay the program name and
+  --                      version number to the diplay. 
+  --  Value Parameters  : none
+  --  Variable Params   : none
+  --  Side Effects      : The program name and version is put on the display.
+  ---------------------------------------------------------------------------- 
+  procedure DisplayVersion; 
+  
+  begin
+   
+    DisplayStatus(g_csProgName + "  " + MakeVersionString);
+  
+  end;
+
+procedure CheckDB;
+--Declaration Section
+
+begin
+    
+    if g_SetupDB.GetFirst<>SysOk then
+    
+        g_SetupDB.ID:=1;
+        if g_SetupDB.Add<>SysOk then
+        
+            DisplayStatus("Index DB ERROR!");
+            
+        end if;
+        
+    end if;
+    return;
+
+end;
+
+
+  -- End of functions and procedures.
+  ----------------------------------------------------------------------------
+
+
+  ----------------------------------------------------------------------------
+  -- Begin event handler definitions here.  
+
+handler Timer1Trip;
+--Declaration Section
+
+begin
+    
+    DisplayStatus("");
+    return;
+
+end;
+
+  
+
+handler User1Keypressed;
+--Declaration Section
+
+begin
+
+    return;
+
+end;
+
+handler User2Keypressed;
+
+begin
+
+    return;
+    
+end;
+
+handler User3Keypressed;
+
+begin
+
+    return;
+    
+end;
+
+handler User4Keypressed;
+
+begin
+
+    return;
+    
+end;
+
+handler User5Keypressed;
+
+begin
+
+    return;
+    
+end;
+
+handler Tarekeypressed;
+--Declaration Section
+issafe  :   integer;
+hopperweight    :   real;
+
+begin
+    
+    InMotion(Scale1,issafe);
+    if issafe = 0 then
+    
+        if GetGross(Scale1,Primary,hopperweight)=SysOk then
+            
+            g_rGross:=hopperweight;
+            
+            if g_SetupDB.GetFirst = SysOk then
+                
+                g_index:=g_SetupDB.ID+1;
+                g_SetupDB.ID:=g_index;
+                g_SetupDB.Update;
+                WriteLn(3,"Ticket:  "+IntegerToString(g_index,0));
+                WriteLn(3,"");
+                WriteLn(3,"Starting");
+                WriteLn(3,Time$(SystemTime)+" "+Date$(SystemTime));
+                WriteLn(3,"");
+                WriteLn(3,"Weight:    "+RealToString(g_rGross,6,0)+" lbs");
+                WriteLn(3,"");
+                           
+            else
+            
+                --DisplayStatus("Index Error");
+                g_SetupDB.ID:=1;
+                g_SetupDB.Add;
+                g_index:=1;
+                
+            end if;
+            
+        --else
+        
+            --DisplayStatus("Cannot Weigh");
+            
+        end if;
+            
+    --else
+    
+        --DisplayStatus("Scale Motion...");
+            
+    end if;        
+    
+    StartTimer(1);
+        
+    return;
+    
+end;
+
+handler Printkeypressed;
+--Declaration Section
+issafe  :   integer;
+hopperweight    :   real;
+
+RightNow    :   datetime;
+
+begin
+    
+    InMotion(Scale1,issafe);
+    if issafe = 0 and g_rGross>0 then
+    
+        if GetGross(Scale1,Primary,hopperweight)=SysOk then
+        
+            g_rTare:=hopperweight;
+            
+            g_rNet:=g_rGross-g_rTare;
+            
+            g_TransactionDB.Ticket:=g_index;
+            g_TransactionDB.Time:=SystemTime;
+            g_TransactionDB.Gross:=g_rGross;
+            g_TransactionDB.Tare:=g_rTare;
+            g_TransactionDB.Net:=g_rNet;
+            if g_TransactionDB.Add = SysOk then
+            
+                --DisplayStatus("Saved...");
+                WriteLn(3,"Ending");
+                WriteLn(3,Time$(SystemTime)+" "+Date$(SystemTime));
+                WriteLn(3,"");
+                WriteLn(3,"Weight:    "+RealToString(g_rTare,6,0)+" lbs");
+                WriteLn(3,"Truck:     "+RealToString(g_rNet,6,0)+ " lbs");
+                WriteLn(3,"");
+                WriteLn(3,"             "+RealToString(g_rNet/2000,5,2)+" tons");
+                WriteLn(3,"");
+                WriteLn(3,"");
+                WriteLn(3,"");
+                WriteLn(3,"");
+                WriteLn(3,"");
+                WriteLn(3,"");
+                WriteLn(3,"");
+                g_rGross:=0;
+                g_rTare:=0;
+                g_rNet:=0;
+                
+            end if;
+   
+        --else
+        
+            --DisplayStatus("Unable to Weigh");
+            
+        end if;
+    
+    --else
+        
+        --if issafe = 0 then
+            --DisplayStatus("Scale Motion...");
+        --else
+            --DisplayStatus("Gross Not Set");
+        --end if;
+            
+    end if;        
+    
+    StartTimer(1);
+    
+    return;
+
+end;
+
+     
+       
+  -- End of event handlers.
+  ----------------------------------------------------------------------------
+
+   
+
+
+------------------------------------------------------------------------------
+-- This chunk of code is the system startup event handler.
+
+begin
+   
+  -- Initialize all global variables here. 
+  
+  -- Increment the build number every time you make a change and recompile.
+  g_iBuild := 1; 
+  SetTimer(1,200);
+  SetTimerMode(1,TimerOneShot); 
+  CheckDB; 
+     
+  -- Display the version number to the display.
+  
+   
+
+end NTEPHopper; 
+-- This name must match the name following "program" keyword at 
+-- the beginning of the program.
+
